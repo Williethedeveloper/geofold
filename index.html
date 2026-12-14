@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoFold – interactive fold model</title>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1>GeoFold <small>Phase 1</small></h1>
+    <p class="badge">Illustrative model, <em>inspired by</em> the Abakaliki Anticlinorium / Afikpo Syncline (NE–SW trend). It is not a map of the real structure.</p>
+
+    <section>
+      <h2>Fold</h2>
+      <label class="row"><span>Structure at map centre</span>
+        <select id="signSel">
+          <option value="1">Anticline</option>
+          <option value="-1">Syncline</option>
+        </select>
+      </label>
+      <div id="foldControls"></div>
+    </section>
+
+    <section>
+      <h2>Erosion surface</h2>
+      <div id="terrainControls"></div>
+    </section>
+
+    <section>
+      <h2>Cross-section</h2>
+      <p class="muted">Tip: in the map panel choose <b>Draw section</b>, then press and drag a line.</p>
+      <label class="check"><input type="checkbox" id="clipOn"> Cut the 3D block along the section</label>
+      <div class="btns">
+        <button id="secEW">E–W</button>
+        <button id="secNS">N–S</button>
+        <button id="secPerp">⟂ to axis</button>
+        <button id="secPar">∥ to axis</button>
+      </div>
+      <div id="sectionControls"></div>
+      <label class="check"><input type="checkbox" id="clipFlip"> Flip viewing side</label>
+    </section>
+
+    <section>
+      <h2>Tools</h2>
+      <div class="btns">
+        <button id="btnMap">Map view</button>
+        <button id="btn3D">3D view</button>
+        <button id="btnMeasure">3D click probe: OFF</button>
+        <button id="btnLink">Copy link</button>
+      </div>
+      <label class="check"><input type="checkbox" id="symOn" checked> Strike/dip symbols on map</label>
+      <label class="check"><input type="checkbox" id="twoDOn" checked> Show 2D panels</label>
+      <p id="measureOut" class="readout"></p>
+    </section>
+
+    <section id="quiz">
+      <h2>Challenge <small id="score"></small></h2>
+      <label class="row"><span>Difficulty</span>
+        <select id="qLevel">
+          <option value="easy">Easy – no tilt, flat ground</option>
+          <option value="medium">Medium – regional tilt</option>
+          <option value="hard">Hard – tilt + topography</option>
+        </select>
+      </label>
+      <div class="btns">
+        <button id="newQuiz">New challenge</button>
+        <button id="qHint" hidden>Hint</button>
+      </div>
+      <div id="quizBody" hidden>
+        <p class="muted">A hidden fold is on the map. Use the map, probes and sections to work it out.</p>
+        <label class="row"><span>Structure at centre</span>
+          <select id="qType">
+            <option value="1">Anticline</option>
+            <option value="-1">Syncline</option>
+          </select>
+        </label>
+        <label class="row"><span>Plunge</span><select id="qPlunge"></select></label>
+        <button id="qCheck">Check answer</button>
+      </div>
+      <p id="qResult" class="readout" hidden></p>
+    </section>
+
+    <section>
+      <h2>Stratigraphy <small>(youngest at top)</small></h2>
+      <div id="legend"></div>
+    </section>
+  </aside>
+
+  <div id="work">
+    <div id="view">
+      <canvas id="c"></canvas>
+      <div id="hint">Drag to rotate · scroll/pinch to zoom · right-drag to pan</div>
+    </div>
+    <div id="twoD">
+      <div class="pane">
+        <div class="paneHead">
+          <span>Geological map</span>
+          <span class="seg">
+            <button id="modeProbe" class="active">Probe</button>
+            <button id="modeSec">Draw section</button>
+          </span>
+        </div>
+        <canvas id="mapC"></canvas>
+        <div id="mapInfo" class="info"></div>
+      </div>
+      <div class="pane">
+        <div class="paneHead"><span>Cross-section A–B</span></div>
+        <canvas id="secC"></canvas>
+        <div id="secInfo" class="info"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
