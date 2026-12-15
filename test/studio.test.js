@@ -4,7 +4,8 @@ import { UNITS, BLOCK_DEPTH, S0, unitFromS } from '../src/geology.js';
 import { interval, foldParts } from '../src/beds.js';
 import { vectors, interpolate, sample, heightField, exampleMap, unitAt } from '../src/cartography.js';
 import { contextOf, localPlan, validatePlan, review } from '../src/changes.js';
-import geogpt, { parseRequest, readAnswer } from '../api/geogpt.js';
+import { assistantAction } from '../src/assistant.js';
+import geogpt, { runGeoGPT, parseRequest, readAnswer } from '../api/geogpt.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' differs from ' + b);
 test('the restored column is contiguous with the specified thicknesses', () => {
@@ -315,4 +316,61 @@ test('failed sessions do not forward provider errors or invoke another model', a
   assert.equal(provider.mock.callCount(), 1);
   assert.equal(result.status, 502);
   assert.doesNotMatch(JSON.stringify(result), /internal failure/);
+});
+
+test('the 12° syncline example previews offline and questions never fall back to commands', () => {
+  const privateSite = { available: false, personalKey: true };
+  for (const service of [undefined, { available: false }, privateSite]) {
+    assert.equal(assistantAction('cloud', false, service, false), 'offline');
+    assert.ok(['unavailable', 'key'].includes(assistantAction('cloud', true, service, false)));
+  }
+  const prompt = 'Make it a syncline with a plunge of 12°';
+  const edit = review(localPlan(prompt), { fold: 'anticline', plunge: 7 });
+  assert.deepEqual(edit.changes, { fold: 'syncline', plunge: 12 });
+  assert.deepEqual(edit.rows, [
+    ['Fold type', 'anticline', 'syncline'],
+    ['Plunge', 7, 12],
+  ]);
+  assert.equal(assistantAction('cloud', true, privateSite, false), 'key');
+  assert.equal(assistantAction('cloud', true, privateSite, true), 'cloud');
+  assert.equal(assistantAction('cloud', false, { available: true }, false), 'cloud');
+  assert.equal(assistantAction('local', false, privateSite, true), 'local');
+});
+
+test('personal GeoGPT access is explicitly enabled, per request, and absent from prompts and responses', async (t) => {
+  const model = 'Qwen2.5-72B-GeoGPT';
+  const key = 'test-owner-session';
+  const run = async (method, body, enabled = true) => {
+    const res = {
+      setHeader() {},
+      status(status) {
+        this.statusCode = status;
+        return this;
+      },
+      json(data) {
+        return { status: this.statusCode, data };
+      },
+    };
+    return runGeoGPT({ method, headers: { 'content-type': 'application/json' }, body }, res, {}, enabled);
+  };
+  const status = await run('GET');
+  assert.deepEqual(status.data, { available: false, model, personalKey: true, locked: false });
+  const body = {
+    personalKey: key,
+    context: { fold: 'anticline', plunge: 7 },
+    prompt: 'Make it a syncline with a plunge of 12°',
+  };
+  assert.equal((await run('POST', body, false)).status, 503);
+  const provider = t.mock.method(globalThis, 'fetch', async (_, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer ' + key);
+    if (options.method === 'GET') return Response.json({ code: '00000', data: 'example' });
+    assert.ok(!options.body.includes(key));
+    return new Response(geoEvent(JSON.stringify(localPlan(body.prompt))));
+  });
+  const result = await run('POST', body);
+  assert.equal(result.status, 200);
+  assert.ok(!JSON.stringify(result).includes(key));
+  assert.deepEqual(validatePlan(result.data).changes, { fold: 'syncline', plunge: 12 });
+  assert.equal((await run('POST', { prompt: 'Show the hinge' })).status, 400);
+  assert.equal(provider.mock.callCount(), 2);
 });

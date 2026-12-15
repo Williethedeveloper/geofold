@@ -496,3 +496,42 @@ body[data-mode='lesson'] #geoGPT {
 #geoModes {
   margin-bottom: 12px;
 }
+#keySettings {
+  margin: 0 0 14px;
+}
+#keyToggle {
+  color: #006c63;
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 36px;
+  background: #e9f6f4;
+  border-radius: 8px;
+  padding: 7px 12px;
+}
+#keyEntry {
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#keyEntry input {
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+  border-radius: 8px;
+  border: 1px solid #b9cad4;
+  font-size: 16px;
+  padding: 8px;
+}
+#keyEntry p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 6px 0 0;
+}
+#keyEntry a {
+  color: #006c63;
+  text-decoration: underline;
+}
+#retryOffline {
+  margin-block: 10px;
+}

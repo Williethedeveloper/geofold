@@ -45,11 +45,13 @@ Use classroom-sized extracts up to 40 MB, with at most 40 megapixels per TIFF or
 
 ## GeoGPT and model tools
 
-In **Explore → GeoGPT** choose **GeoGPT · Zhejiang Lab**. A configured server selects this option when you open the panel.
+In **Explore → GeoGPT** choose **GeoGPT · Zhejiang Lab**. A configured server selects this option when you open the panel. If GeoGPT is unavailable, **Preview offline** uses local rules for supported edits. It can preview “Make it a syncline with a plunge of 12°” without a key. Questions require a connected GeoGPT account.
 
 - **Ask a question** explains the current fold without changing it. Try “How can I tell a syncline from an anticline?” Check **Consult GeoGPT’s public library** to request common-library retrieval. Check answers against course material. Retrieval does not guarantee verified citations.
 - **Edit model** previews changes to supported controls. Try “Make it a syncline plunging NE at 15°”, “Isolate layer F” or “Show the hinge zone”. Compare the values, select **Apply changes**, then reopen the panel to undo. The server and browser validate edit proposals before they reach the model.
 - **Offline commands** use simple local rules. **On-device language model** uses the browser Prompt API where available. These are independent editing tools. Neither uses GeoGPT. They are available on static hosting or in the downloaded HTML where browser support permits.
+
+On the owner-private GeoFold Studio site, **Use my GeoGPT key** lets you enter a personal key when there is no shared server key. Requests pass through the private server to Zhejiang Lab. The key stays in page memory after a successful request. **Forget key** or reload the page to clear it. Never paste a key in the prompt or a chat. Vercel deployments use the server settings below.
 
 ### Connect Zhejiang Lab’s GeoGPT
 

@@ -84,24 +84,44 @@ function editFromAnswer(text) {
   };
 }
 
-export default async function handler(req, res) {
-  const key = process.env.GEOGPT_API_KEY?.trim(),
-    code = process.env.GEOGPT_ACCESS_CODE;
-  const model = process.env.GEOGPT_MODEL?.trim() || 'Qwen2.5-72B-GeoGPT';
-  const ready = Boolean(key) && modules.has(model);
+export default function handler(req, res) {
+  return runGeoGPT(req, res, process.env);
+}
+
+// Only the owner-private Site adapter enables a per-request key. Public deployments
+// continue to use server environment variables and the optional classroom code.
+export async function runGeoGPT(req, res, env, allowPersonalKey = false) {
+  const ownerKey = env.GEOGPT_API_KEY?.trim();
+  const code = env.GEOGPT_ACCESS_CODE;
+  const model = env.GEOGPT_MODEL?.trim() || 'Qwen2.5-72B-GeoGPT';
+  const supported = modules.has(model);
+  const ready = Boolean(ownerKey) && supported;
+  const personalKey = allowPersonalKey && !ownerKey && supported;
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET')
-    return res.status(200).json({ available: ready, locked: Boolean(code), model: ready ? model : null });
+    return res.status(200).json({
+      available: ready,
+      locked: Boolean(code),
+      model: ready || personalKey ? model : null,
+      ...(personalKey ? { personalKey: true } : {}),
+    });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
-  if (!ready)
+  if (!ready && !personalKey)
     return res.status(503).json({ error: 'The host needs a GeoGPT API key and a supported GeoGPT model.' });
   if (code && req.headers['x-geofold-code'] !== code)
     return res.status(403).json({ error: 'Check the classroom access code.' });
   if (!req.headers['content-type']?.startsWith('application/json'))
     return res.status(415).json({ error: 'Use JSON.' });
-  let data;
+  let data,
+    key = ownerKey;
   try {
-    data = parseRequest(req.body);
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    if (personalKey) {
+      if (typeof body?.personalKey !== 'string' || !/^\S{1,2048}$/.test(body.personalKey.trim()))
+        return res.status(400).json({ error: 'Enter your GeoGPT API key to use Zhejiang Lab.' });
+      key = body.personalKey.trim();
+    }
+    data = parseRequest(body);
   } catch {
     return res.status(400).json({ error: 'Invalid request. Use up to 800 characters.' });
   }
@@ -118,12 +138,14 @@ export default async function handler(req, res) {
       redirect: 'error',
       signal,
     });
-    if (!response.ok) throw Error('GeoGPT request failed');
+    if (!response.ok) throw Object.assign(Error('GeoGPT request failed'), { status: response.status });
     return response;
   }
   try {
     // A fresh session per request keeps student conversations separate on shared deployments.
     const session = await (await call('generate')).json();
+    if (['401', '403', '429'].includes(String(session.code)))
+      throw Object.assign(Error('Session unavailable'), { status: Number(session.code) });
     if (session.code !== '00000' || typeof session.data !== 'string' || !session.data.trim())
       throw Error('Session unavailable');
     const { context, prompt, mode, library } = data;
@@ -138,13 +160,19 @@ export default async function handler(req, res) {
     const answer = readAnswer(await response.text());
     if (mode === 'explain') return res.status(200).json({ explanation: answer.slice(0, 3000), changes: [] });
     return res.status(200).json(editFromAnswer(answer));
-  } catch {
+  } catch (err) {
+    if (err.status === 401 || err.status === 403)
+      return res
+        .status(502)
+        .json({ error: 'GeoGPT denied access. Check the API key and your access to this model.' });
+    if (err.status === 429)
+      return res
+        .status(429)
+        .json({ error: 'GeoGPT has reached a usage limit. Wait a moment or check your quota.' });
     if (signal.aborted)
       return res.status(504).json({ error: 'GeoGPT timed out. Please try a shorter question.' });
-    return res
-      .status(502)
-      .json({
-        error: 'GeoGPT did not return a usable response. Retry or ask the host to check GeoGPT access.',
-      });
+    return res.status(502).json({
+      error: 'GeoGPT did not return a usable response. Retry or ask the host to check GeoGPT access.',
+    });
   }
 }
