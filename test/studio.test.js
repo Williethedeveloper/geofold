@@ -4,6 +4,7 @@ import { UNITS, BLOCK_DEPTH, S0, unitFromS } from '../src/geology.js';
 import { interval, foldParts } from '../src/beds.js';
 import { vectors, interpolate, sample, heightField, exampleMap, unitAt } from '../src/cartography.js';
 import { contextOf, localPlan, validatePlan, review } from '../src/changes.js';
+import { geoModels, gptModel, parseEdit, providerRequest, sharedPrompt } from '../src/models.js';
 import { assistantAction } from '../src/assistant.js';
 import geogpt, { runGeoGPT, parseRequest, readAnswer } from '../api/geogpt.js';
 
@@ -237,6 +238,7 @@ test('GeoGPT needs its own key, honours classroom access and validates each prop
   const unavailable = { available: false, locked: false, model: null };
   assert.deepEqual((await request('GET')).data, unavailable);
   assert.equal((await request('POST')).status, 503);
+  delete process.env.OPENAI_API_KEY;
   process.env.GEOGPT_API_KEY = 'simulation';
   process.env.GEOGPT_MODEL = 'unknown';
   assert.deepEqual((await request('GET')).data, unavailable);
@@ -373,4 +375,110 @@ test('personal GeoGPT access is explicitly enabled, per request, and absent from
   assert.deepEqual(validatePlan(result.data).changes, { fold: 'syncline', plunge: 12 });
   assert.equal((await run('POST', { prompt: 'Show the hinge' })).status, 400);
   assert.equal(provider.mock.callCount(), 2);
+});
+
+test('the ChatGPT account handoff includes only the current request and permitted fold controls', () => {
+  const state = {
+    sign: -1,
+    plunge: 12,
+    time: 1,
+    pins: ['never copied'],
+    notes: 'private',
+    personalKey: 'sensitive',
+  };
+  const ctx = contextOf(state, 'block');
+  const output = sharedPrompt('   Which way does it dip?  ', ctx, true);
+  assert.deepEqual(JSON.parse(output.split('\n').at(-1)), { prompt: 'Which way does it dip?', context: ctx });
+  assert.doesNotMatch(output, /never copied|private|sensitive/);
+  assert.match(output, /plain text/);
+  assert.match(sharedPrompt('Show layer H', ctx, false), /JSON object/);
+  assert.equal(assistantAction('chatgpt', false, null, false, false), 'chatgpt');
+  assert.throws(() => providerRequest('chatgpt', 'text', ctx, false, false));
+  assert.throws(() => parseEdit('random text'));
+  const ok = review(
+    parseEdit('```json\n{"explanation":"Study F","changes":[{"key":"layer","value":"F"}]}\n```'),
+    ctx,
+  );
+  assert.deepEqual(ok.changes, { layer: 'F', view: 'layers' });
+  for (const [key, value] of [
+    ['plunge', '90'],
+    ['script', 'test'],
+  ])
+    assert.throws(() =>
+      review(parseEdit(JSON.stringify({ explanation: 'Invalid', changes: [{ key, value }] })), ctx),
+    );
+});
+
+test('GeoGPT sends only the selected documented module, and rejects unknown destinations', async (t) => {
+  useConfig(t);
+  process.env.GEOGPT_API_KEY = 'geo-simulated';
+  const sent = [];
+  const provider = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.match(url, /^https:\/\/geogpt-sg\.zero2x\.org\//);
+    if (options.method === 'GET') return Response.json({ code: '00000', data: 'test-session' });
+    sent.push(JSON.parse(options.body).module);
+    return new Response(geoEvent('Model response'));
+  });
+  for (const choice of Object.keys(geoModels)) {
+    const body = providerRequest(choice, 'What is a limb?', { fold: 'anticline' }, true, false);
+    assert.equal((await request('POST', null, body)).status, 200);
+  }
+  assert.deepEqual(
+    sent,
+    Object.values(geoModels).map((m) => m.id),
+  );
+  const before = provider.mock.callCount();
+  for (const attack of [
+    { provider: 'other' },
+    { model: 'custom' },
+    { provider: 'openai', model: geoModels.llama.id },
+  ]) {
+    assert.equal((await request('POST', null, { ...attack, prompt: 'Question' })).status, 400);
+  }
+  assert.equal(provider.mock.callCount(), before);
+});
+
+test('OpenAI classroom requests use a separate key and never include GeoGPT options', async (t) => {
+  useConfig(t);
+  process.env.GEOGPT_API_KEY = 'geo-test';
+  process.env.OPENAI_API_KEY = 'openai-test';
+  const edit = providerRequest('openai', 'Show layer F', { axis: 45 }, false, true, 'geo-personal-test');
+  assert.equal(assistantAction('openai', false, {}, true, true), 'setup');
+  assert.equal('personalKey' in edit || 'library' in edit, false);
+  assert.equal((await request('POST', null, edit)).status, 503);
+  process.env.GEOGPT_ACCESS_CODE = 'class-test';
+  const config = (await request('GET')).data;
+  assert.equal(config.openai, gptModel);
+  assert.equal(assistantAction('openai', true, config, false, false), 'openai');
+  assert.doesNotMatch(JSON.stringify(config), /openai-test|geo-test|class-test/);
+  let reject = false;
+  const provider = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.openai.com/v1/responses');
+    assert.equal(options.headers.Authorization, 'Bearer openai-test');
+    assert.doesNotMatch(options.body, /geo-personal-test|geo-test|class-test|openai-test/);
+    const data = JSON.parse(options.body);
+    assert.equal(data.model, gptModel);
+    assert.equal(data.store, false);
+    assert.equal(JSON.parse(data.input).context.axis, 45);
+    const answer = data.text
+      ? JSON.stringify(localPlan(reject ? 'Set plunge to 76' : 'Show layer F'))
+      : 'The hinge is the zone of greatest curvature.';
+    if (data.text) assert.equal(data.text.format.strict, true);
+    return Response.json({
+      status: 'completed',
+      output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: answer }] }],
+    });
+  });
+  assert.equal((await request('POST', null, edit)).status, 403);
+  assert.equal((await request('POST', 'class-test', { ...edit, personalKey: 'never-send' })).status, 400);
+  assert.equal(provider.mock.callCount(), 0);
+  const result = await request('POST', 'class-test', edit);
+  assert.equal(result.status, 200);
+  assert.equal(validatePlan(result.data).changes.layer, 'F');
+  const answer = await request('POST', 'class-test', { ...edit, mode: 'explain' });
+  assert.equal(answer.status, 200);
+  assert.deepEqual(answer.data.changes, []);
+  reject = true;
+  assert.equal((await request('POST', 'class-test', edit)).status, 502);
+  assert.equal(provider.mock.callCount(), 3);
 });

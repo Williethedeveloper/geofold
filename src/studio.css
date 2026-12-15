@@ -535,3 +535,87 @@ body[data-mode='lesson'] #geoGPT {
 #retryOffline {
   margin-block: 10px;
 }
+#answeredBy {
+  font-size: 13px;
+  color: var(--teal);
+  overflow-wrap: anywhere;
+}
+#useAccount {
+  margin-bottom: 12px;
+}
+#handoff {
+  margin: 6px 0 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: #f6fafb;
+  border-radius: 12px;
+}
+#handoff details {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+#handoff summary {
+  font-size: 13px;
+  cursor: pointer;
+  color: #1d6160;
+  font-weight: 600;
+  min-height: 26px;
+}
+#handoff summary::after {
+  display: none;
+}
+#handoff .butrow {
+  margin: 10px 0;
+  gap: 8px;
+}
+#handoff .butrow > * {
+  padding: 8px 10px;
+  flex: 1 1 126px;
+  justify-content: center;
+  text-align: center;
+}
+#openChat {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-weight: 600;
+}
+#returnEdit label {
+  font-size: 13px;
+  font-weight: 600;
+}
+#copyStatus {
+  font-size: 13px;
+  margin: 6px 0;
+  color: #16625c;
+}
+#copyStatus:empty {
+  display: none;
+}
+#copyText,
+#returnedEdit {
+  margin: 7px 0 0;
+  background: #fff;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+}
+#content:has(#engine) .butrow:has(> #propose[hidden]):has(> #undoAI[hidden]) {
+  display: none;
+}
+@media (max-width: 500px) {
+  #engine,
+  #ask,
+  #personalKey,
+  #returnedEdit,
+  #copyText {
+    font-size: 16px;
+  }
+  #handoff {
+    padding: 10px;
+  }
+}

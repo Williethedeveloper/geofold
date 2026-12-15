@@ -1061,7 +1061,7 @@ $('help').onclick = () => {
     '<h3>Teach with the model</h3><p>Select the model name to compare Abakaliki and Afikpo. Play the history or select a stage. In Guided lesson, use the left and right arrows to move between steps. Present enlarges the workspace.</p>' +
       '<h3>Take a fold apart</h3><p>In Explore, open Dissect fold. Pull the twelve beds apart with Separation and isolate a layer. Switch to Fold structure to compare the limbs and hinge. Save image captures your current view.</p>' +
       '<h3>Read a map in 3D</h3><p>Try Map to 3D with the example valley, a GeoJSON file, a TIFF or an image. For a scan, mark spot heights and match colours to the legend. Only use contour colours when each elevation has a distinct colour. Save the view before closing. Imported maps stay on your device.</p>' +
-      '<h3>GeoGPT</h3><p>Try “Isolate layer F” or “Set plunge to 12°”. Preview, then apply. Reopen GeoGPT to undo. Choose GeoGPT to ask a geology question or preview an edit when the host has connected Zhejiang Lab’s API. Offline commands and the on-device model are separate tools.</p>' +
+      '<h3>Lab assistant</h3><p>Choose Assistant and pick a model. Switch models to keep the same prompt and fold. ChatGPT lets you copy a prompt to your own account and paste a suggested edit back for review. A connected model can also answer questions here. Use offline commands for simple edits without an account.</p>' +
       '<h3>Collect evidence</h3><p>Use the ruler on the upper surface for strike and dip. The pin adds a label and saves a note. To draw a section, choose Map, select the knife and drag across the beds. Open Section to inspect A–B.</p>' +
       '<h3>Reading the geology</h3><p>These are simplified upright folds with synthetic terrain and generic units A–L, oldest to youngest. Coordinates and distances use model units. Trends run clockwise from north. The timeline illustrates relative stages in a simplified sequence. The river and land cover appear in the final stage.</p>' +
       (online
@@ -1111,7 +1111,7 @@ function applyProposal(changes) {
   if (target === 'layers' || target === 'structure') {
     studio('beds', { layer, part, structure: target === 'structure' });
   } else if (target === 'import') studio('map');
-  else toast('Edit applied. Open GeoGPT to undo.');
+  else toast('Edit applied. Open Assistant to undo.');
 }
 function undoProposal() {
   const { view: previous, ...values } = undoPoint;

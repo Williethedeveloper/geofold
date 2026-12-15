@@ -43,15 +43,18 @@ Longitude and latitude are approximated on a local plane. Coordinates outside no
 
 Use classroom-sized extracts up to 40 MB, with at most 40 megapixels per TIFF or 10,000 features and 300,000 vertices per GeoJSON. The viewer resamples large datasets. Export PDF maps to an image first.
 
-## GeoGPT and model tools
+## Lab assistant
 
-In **Explore → GeoGPT** choose **GeoGPT · Zhejiang Lab**. A configured server selects this option when you open the panel. If GeoGPT is unavailable, **Preview offline** uses local rules for supported edits. It can preview “Make it a syncline with a plunge of 12°” without a key. Questions require a connected GeoGPT account.
+In **Explore → Assistant**, choose a model. The selected model is remembered in this browser tab. Switching models keeps the fold and prompt drafts, cancels pending previews and never sends a request by itself. The selected model receives the current prompt and fold settings when you submit. Previous replies, field notes and imported files stay out of the request.
 
-- **Ask a question** explains the current fold without changing it. Try “How can I tell a syncline from an anticline?” Check **Consult GeoGPT’s public library** to request common-library retrieval. Check answers against course material. Retrieval does not guarantee verified citations.
-- **Edit model** previews changes to supported controls. Try “Make it a syncline plunging NE at 15°”, “Isolate layer F” or “Show the hinge zone”. Compare the values, select **Apply changes**, then reopen the panel to undo. The server and browser validate edit proposals before they reach the model.
-- **Offline commands** use simple local rules. **On-device language model** uses the browser Prompt API where available. These are independent editing tools. Neither uses GeoGPT. They are available on static hosting or in the downloaded HTML where browser support permits.
+- **ChatGPT · My account** works with your own ChatGPT plan, including Plus. Review the text, choose **Copy prompt**, open ChatGPT, and paste it. Choose a model in ChatGPT. For an edit, paste its JSON reply back into GeoFold and choose **Preview reply**. Review the proposed values and choose **Apply changes**. For questions, read the answer in ChatGPT. No account credentials go to GeoFold.
+- **GeoGPT** offers Qwen 2.5, Llama 3.1, DeepSeek R1, Mixtral and GeoGPT R1 Preview through Zhejiang Lab. For questions you can opt into public-library retrieval. Verify answers against course material. Availability depends on your account.
+- **OpenAI · GPT-5.4 mini** runs in the lab if the host enables API access. [ChatGPT Plus and API usage are billed separately](https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus). Set the server secret `OPENAI_API_KEY` and redeploy. Public Vercel and local Vite deployments also require `GEOGPT_ACCESS_CODE` to protect the shared API quota. The owner-private Site uses its access policy and can also require this code. Keep API keys out of prompts, source files, browser storage and client build variables.
+- **Offline commands** use simple local rules. Try “Make it a syncline with a plunge of 12°”. **On-device language model** uses the browser Prompt API where available. These local choices support edits without contacting an external model provider.
 
-On the owner-private GeoFold Studio site, **Use my GeoGPT key** lets you enter a personal key when there is no shared server key. Requests pass through the private server to Zhejiang Lab. The key stays in page memory after a successful request. **Forget key** or reload the page to clear it. Never paste a key in the prompt or a chat. Vercel deployments use the server settings below.
+Use **Ask a question** for explanations or **Edit model** to preview proposals. Each proposal must pass the control and range checks before you can apply it. Reopen the assistant to undo the last edit.
+
+On the owner-private GeoFold Studio site, **Use my GeoGPT key** lets you enter a personal Zhejiang Lab key when there is no shared server key. It only goes to the GeoGPT service through the private server. **Forget key** or reload the page to clear the key from tab memory. Never put an OpenAI key in this field.
 
 ### Connect Zhejiang Lab’s GeoGPT
 
@@ -60,9 +63,9 @@ On the owner-private GeoFold Studio site, **Use my GeoGPT key** lets you enter a
 3. In the Vercel project’s **Settings → Environment Variables**, set `GEOGPT_API_KEY`. Set a separate `GEOGPT_ACCESS_CODE` to limit access to the class. Without a classroom code, anyone with the URL can consume the key’s quota. Consider usage limits before public deployment.
 4. Redeploy and open the GeoGPT panel. For local development, put the same settings in an ignored `.env.local` file and restart Vite. Keep the key on the server. Never use a `VITE_` prefix or put the key in the classroom code field.
 
-The [GeoGPT API documentation](https://geogpt.zero2x.org/developer-docs) lists named geoscience models under **Send Message**. GeoFold uses the international GeoChat service and requests `Qwen2.5-72B-GeoGPT` by default. To choose another supported module, set `GEOGPT_MODEL` to `Llama3.1-70B-GeoGPT`, `Mixtral-8x7B-GeoGPT`, `GeoGPT-R1-Preview` or `DeepSeekR1-GeoGPT`. Availability depends on the provider and your account. The standard chat completions route does not offer model selection. No OpenAI key is required.
+The [GeoGPT API documentation](https://geogpt.zero2x.org/developer-docs) lists named geoscience models under **Send Message**. GeoFold uses the international GeoChat service and requests `Qwen2.5-72B-GeoGPT` by default. Students can switch models in the assistant. To change the starting selection, set `GEOGPT_MODEL` to `Llama3.1-70B-GeoGPT`, `Mixtral-8x7B-GeoGPT`, `GeoGPT-R1-Preview` or `DeepSeekR1-GeoGPT`. Availability depends on the provider and your account. The standard chat completions route does not offer model selection. No OpenAI key is required.
 
-Each submitted request opens a fresh GeoChat session. The server sends the prompt and fold settings to Zhejiang Lab. Imported maps, pins and field notes stay local. Private library retrieval is disabled. Keep identifying information out of prompts. The status check only confirms local configuration. Test a question and an edit with your own account before a lecture.
+Each submitted GeoGPT request opens a fresh GeoChat session. The server sends the prompt and fold settings to Zhejiang Lab. Imported maps, pins and field notes stay local. Private library retrieval is disabled. Keep identifying information out of prompts. The status check only confirms local configuration. Test a question and an edit with your own account before a lecture.
 
 ## Model limits
 
@@ -72,6 +75,6 @@ X points east, Y north and Z up. Bearings are clockwise from north. Strike uses 
 
 ## Development
 
-Use Node.js 20 or later and npm. Run `npm ci`, `npm test`, then `npm run dev` to work on the app. Run `npm run build` followed by `npm run preview` to test the production site with its download buttons. The build generates a static site, a self-contained HTML file and a source archive in `dist/`. Deploy that directory for static use. Deploy the repository including the API function for hosted GeoGPT.
+Use Node.js 20 or later and npm. Run `npm ci`, `npm test`, then `npm run dev` to work on the app. Run `npm run build` followed by `npm run preview` to test the production site with its download buttons. The build generates a static site, a self-contained HTML file and a source archive in `dist/`. Deploy that directory for static use. Deploy the repository including the API function for integrated models.
 
 The geometry and field measurements live in `src/geology.js`. The shared height field is in `src/land.js`. The block, materials and 2D views use `renderer.js`, `material.js` and `views2d.js`. The app uses locally bundled Inter and Manrope fonts, Lucide icons, GeoTIFF.js and Three.js. Their licenses are included in the offline file.
