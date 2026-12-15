@@ -1,117 +1,263 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GeoFold – interactive fold model</title>
-</head>
-<body>
-<div id="app">
-  <aside id="panel">
-    <h1>GeoFold <small>Phase 1</small></h1>
-    <p class="badge">Illustrative model, <em>inspired by</em> the Abakaliki Anticlinorium / Afikpo Syncline (NE–SW trend). It is not a map of the real structure.</p>
-
-    <section>
-      <h2>Fold</h2>
-      <label class="row"><span>Structure at map centre</span>
-        <select id="signSel">
-          <option value="1">Anticline</option>
-          <option value="-1">Syncline</option>
-        </select>
-      </label>
-      <div id="foldControls"></div>
-    </section>
-
-    <section>
-      <h2>Erosion surface</h2>
-      <div id="terrainControls"></div>
-    </section>
-
-    <section>
-      <h2>Cross-section</h2>
-      <p class="muted">Tip: in the map panel choose <b>Draw section</b>, then press and drag a line.</p>
-      <label class="check"><input type="checkbox" id="clipOn"> Cut the 3D block along the section</label>
-      <div class="btns">
-        <button id="secEW">E–W</button>
-        <button id="secNS">N–S</button>
-        <button id="secPerp">⟂ to axis</button>
-        <button id="secPar">∥ to axis</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f0f5f7" />
+    <title>GeoFold · Virtual geology lab</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23097e76' d='M0 19 13 4 22 13 29 8 40 19 22 30Z'/%3E%3Cpath fill='%23193044' d='m0 23 22 11 18-11v6L22 40 0 29Z'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 44 42" width="41" height="40" aria-hidden="true">
+          <path
+            fill="#132f40"
+            d="M1 23.5 14 10l9 8 7-5 13 10.5v6L30 20l-7 5-9-8L1 30Z"
+            transform="translate(0 10)"
+          />
+          <path
+            fill="#159d91"
+            d="M1 23.5 14 10l9 8 7-5 13 10.5v6L30 20l-7 5-9-8L1 30Z"
+            transform="translate(0 1)"
+          />
+          <path
+            fill="#0c726c"
+            d="M1 23.5 14 10l9 8 7-5 13 10.5v6L30 20l-7 5-9-8L1 30Z"
+            transform="translate(0 -8)"
+          /></svg
+        >GeoFold
       </div>
-      <div id="sectionControls"></div>
-      <label class="check"><input type="checkbox" id="clipFlip"> Flip viewing side</label>
-    </section>
-
-    <section>
-      <h2>Tools</h2>
-      <div class="btns">
-        <button id="btnMap">Map view</button>
-        <button id="btn3D">3D view</button>
-        <button id="btnMeasure">3D click probe: OFF</button>
-        <button id="btnLink">Copy link</button>
+      <nav aria-label="Workspace">
+        <button data-mode="explore" class="active"><i data-icon="Box"></i>Explore</button>
+        <button data-mode="lesson"><i data-icon="BookOpen"></i>Guided lesson</button>
+        <button data-mode="quiz"><i data-icon="Trophy"></i>Challenge</button>
+      </nav>
+      <div class="actions">
+        <button id="notes" title="Field notes">
+          <i data-icon="NotebookPen"></i><span>Field notes</span><b id="count" hidden></b>
+        </button>
+        <button id="help" title="Help and downloads"><i data-icon="CircleHelp"></i></button>
+        <button class="primary" id="present"><i data-icon="Presentation"></i><span>Present</span></button>
       </div>
-      <label class="check"><input type="checkbox" id="symOn" checked> Strike/dip symbols on map</label>
-      <label class="check"><input type="checkbox" id="twoDOn" checked> Show 2D panels</label>
-      <p id="measureOut" class="readout"></p>
-    </section>
-
-    <section id="quiz">
-      <h2>Challenge <small id="score"></small></h2>
-      <label class="row"><span>Difficulty</span>
-        <select id="qLevel">
-          <option value="easy">Easy – no tilt, flat ground</option>
-          <option value="medium">Medium – regional tilt</option>
-          <option value="hard">Hard – tilt + topography</option>
-        </select>
-      </label>
-      <div class="btns">
-        <button id="newQuiz">New challenge</button>
-        <button id="qHint" hidden>Hint</button>
+    </header>
+    <main>
+      <div id="workspace">
+        <section id="stage" aria-label="Geology viewer">
+          <div class="titlebar">
+            <div id="site">
+              <button id="siteBtn" aria-haspopup="dialog">
+                <h1 id="siteTitle">Abakaliki Anticlinorium</h1>
+                <i data-icon="ChevronDown"></i>
+              </button>
+              <div class="sub">
+                <i data-icon="MapPin"></i><span id="location">Lower Benue Trough, Nigeria</span
+                ><span class="dot"></span>Conceptual model
+              </div>
+            </div>
+            <div class="switcher surface" aria-label="View">
+              <button class="active" data-view="block"><i data-icon="Box"></i>3D model</button>
+              <button data-view="map"><i data-icon="Map"></i>Map</button>
+              <button data-view="section"><i data-icon="ChartSpline"></i>Section</button>
+            </div>
+          </div>
+          <div id="visual">
+            <canvas id="c" aria-label="3D geological block. Drag to rotate and scroll to zoom."></canvas>
+            <div id="markers"></div>
+            <div id="flat" hidden>
+              <div id="mapArea">
+                <canvas id="mapC" aria-label="Map of outcrops"></canvas>
+                <div id="mapInfo"></div>
+              </div>
+              <div id="secArea">
+                <canvas id="secC" aria-label="Cross-section along A–B"></canvas>
+                <div id="secInfo"></div>
+              </div>
+            </div>
+            <div class="rail">
+              <div class="tools surface">
+                <button data-tool="orbit" class="active" title="Rotate model">
+                  <i data-icon="MousePointer2"></i>
+                </button>
+                <button data-tool="probe" title="Measure strike and dip"><i data-icon="Ruler"></i></button>
+                <button data-tool="cut" title="Cut a cross-section"><i data-icon="Slice"></i></button>
+                <button data-tool="pin" title="Add field annotation"><i data-icon="MapPinPlus"></i></button>
+              </div>
+              <div class="tools surface" id="zoomTools">
+                <button id="plus" title="Zoom in"><i data-icon="Plus"></i></button>
+                <button id="minus" title="Zoom out"><i data-icon="Minus"></i></button>
+                <button id="home" title="Reset camera"><i data-icon="RotateCcw"></i></button>
+              </div>
+            </div>
+            <div id="toolPrompt" hidden></div>
+            <div id="read" class="surface" hidden>
+              <button id="closeRead" class="close" title="Close reading"><i data-icon="X"></i></button>
+              <div id="measureOut"></div>
+              <button id="saveProbe" class="primary"><i data-icon="NotebookPen"></i>Save to notes</button>
+            </div>
+            <button id="compass" title="Align north" aria-label="Align north">
+              <svg width="94" height="94" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="33" stroke="#98a9b3" stroke-width="1" fill="#ffffff70" />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="29"
+                  stroke="#849aa6"
+                  stroke-width="4"
+                  fill="none"
+                  stroke-dasharray="1 4.06145"
+                />
+                <path d="M50 26 57 54 50 49 43 54Z" fill="#de6551" />
+                <path d="M50 74 57 54 50 49 43 54Z" fill="#234257" />
+                <circle cx="50" cy="51" r="2" fill="white" />
+                <g
+                  text-anchor="middle"
+                  fill="#476070"
+                  font-size="11"
+                  font-weight="700"
+                  dominant-baseline="central"
+                >
+                  <text x="50" y="7" fill="#203848">N</text>
+                  <text x="94" y="50">E</text>
+                  <text x="50" y="93">S</text>
+                  <text x="6" y="50">W</text>
+                </g>
+              </svg>
+            </button>
+          </div>
+          <div id="hint">
+            <span><i data-icon="Orbit"></i>Drag to rotate</span
+            ><span><i data-icon="Mouse"></i>Scroll to zoom</span
+            ><span><i data-icon="Hand"></i>Right-drag to pan</span>
+          </div>
+          <button id="expand" title="Focus on model"><i data-icon="Maximize"></i></button>
+        </section>
+        <section id="history" class="surface">
+          <div class="playback">
+            <button id="play" class="primary" title="Play geological history">
+              <i data-icon="Play"></i>
+            </button>
+            <div>
+              <strong>Geological history</strong>
+              <div id="phase">Present day</div>
+            </div>
+          </div>
+          <div id="timeline">
+            <input type="range" id="time" min="0" max="1000" value="1000" aria-label="Geological history" />
+            <div class="ticks"></div>
+          </div>
+          <div class="speedControls">
+            <button id="speed" title="Change speed">1×</button>
+            <button id="replay" title="Restart history"><i data-icon="RotateCcw"></i></button>
+          </div>
+        </section>
       </div>
-      <div id="quizBody" hidden>
-        <p class="muted">A hidden fold is on the map. Use the map, probes and sections to work it out.</p>
-        <label class="row"><span>Structure at centre</span>
-          <select id="qType">
-            <option value="1">Anticline</option>
-            <option value="-1">Syncline</option>
-          </select>
-        </label>
-        <label class="row"><span>Plunge</span><select id="qPlunge"></select></label>
-        <button id="qCheck">Check answer</button>
-      </div>
-      <p id="qResult" class="readout" hidden></p>
-    </section>
-
-    <section>
-      <h2>Stratigraphy <small>(youngest at top)</small></h2>
-      <div id="legend"></div>
-    </section>
-  </aside>
-
-  <div id="work">
-    <div id="view">
-      <canvas id="c"></canvas>
-      <div id="hint">Drag to rotate · scroll/pinch to zoom · right-drag to pan</div>
-    </div>
-    <div id="twoD">
-      <div class="pane">
-        <div class="paneHead">
-          <span>Geological map</span>
-          <span class="seg">
-            <button id="modeProbe" class="active">Probe</button>
-            <button id="modeSec">Draw section</button>
-          </span>
+      <aside class="surface" id="panel">
+        <div id="panelHead">
+          <i data-icon="SlidersHorizontal"></i>
+          <h2 id="panelTitle">Model controls</h2>
+          <button id="reset" title="Reset model"><i data-icon="RotateCcw"></i>Reset</button>
         </div>
-        <canvas id="mapC"></canvas>
-        <div id="mapInfo" class="info"></div>
+        <div id="panelBody">
+          <section id="explore">
+            <div class="foldBlock">
+              <h3>Fold type</h3>
+              <div class="foldChoice">
+                <button data-sign="1">
+                  <svg viewBox="0 0 54 24">
+                    <path d="M2 15C12 15 15 2 27 2S42 15 52 15 M2 21C12 21 15 8 27 8S42 21 52 21" /></svg
+                  >Anticline
+                </button>
+                <button data-sign="-1">
+                  <svg viewBox="0 0 54 24">
+                    <path d="M2 3C12 3 15 16 27 16S42 3 52 3 M2 9C12 9 15 22 27 22S42 9 52 9" /></svg
+                  >Syncline
+                </button>
+              </div>
+            </div>
+            <div class="sliders" id="foldControls"></div>
+            <details id="terrain">
+              <summary><i data-icon="Mountain"></i>Terrain &amp; tilt<i data-icon="ChevronDown"></i></summary>
+              <div class="sliders" id="terrainControls"></div>
+            </details>
+          </section>
+          <section id="lesson" class="study" hidden></section>
+          <section id="quiz" class="study" hidden>
+            <div class="eyeline" id="score"></div>
+            <h2>Read the fold</h2>
+            <p>Use the map, measurements and A–B section to identify the fold at the centre.</p>
+            <label
+              >Difficulty<select id="qLevel">
+                <option value="easy">Easy · Flat ground</option>
+                <option value="medium">Medium · Regional tilt</option>
+                <option value="hard">Hard · Tilt and relief</option>
+              </select></label
+            >
+            <div id="quizBody">
+              <label
+                >Structure<select id="qType">
+                  <option value="">Select a fold</option>
+                  <option value="1">Anticline</option>
+                  <option value="-1">Syncline</option>
+                </select></label
+              >
+              <label>Hinge plunge<select id="qPlunge"></select></label>
+              <div class="butrow">
+                <button class="primary" id="qCheck">Check answer</button
+                ><button class="secondary" id="qHint"><i data-icon="Lightbulb"></i>Hint</button>
+              </div>
+            </div>
+            <p id="qResult" class="callout" hidden></p>
+            <button class="secondary full" id="newQuiz"><i data-icon="Shuffle"></i>New challenge</button>
+          </section>
+          <details id="sectionMenu">
+            <summary><i data-icon="Slice"></i>Cross-section<i data-icon="ChevronDown"></i></summary>
+            <div class="inside">
+              <label class="check">Cut the 3D block<input id="clipOn" type="checkbox" /></label>
+              <label class="check">Flip cut side<input id="clipFlip" type="checkbox" /></label>
+              <div class="butrow">
+                <button id="secEW">E–W</button><button id="secNS">N–S</button>
+                <button id="secPerp" title="Across axis">⟂ Axis</button
+                ><button id="secPar" title="Along axis">∥ Axis</button>
+              </div>
+              <div id="sectionControls"></div>
+              <button id="draw" class="secondary full"><i data-icon="PencilLine"></i>Draw on map</button>
+            </div>
+          </details>
+          <details id="rocks">
+            <summary>
+              <i data-icon="Layers"></i>Rock layers<span id="swatches"></span><i data-icon="ChevronDown"></i>
+            </summary>
+            <div class="inside">
+              <p class="muted">Youngest at the top. Select a layer to hide or show it.</p>
+              <div id="legend"></div>
+            </div>
+          </details>
+          <section id="display">
+            <h3>Display</h3>
+            <label class="check" id="coverRow">Landscape cover<input id="cover" type="checkbox" /></label>
+            <label class="check" id="labelRow">Structure labels<input id="labels" type="checkbox" /></label>
+            <label class="check" id="symRow" hidden
+              >Strike &amp; dip symbols<input id="symOn" type="checkbox"
+            /></label>
+            <label class="check" id="panelRow"
+              >Map &amp; section inset<input id="twoDOn" type="checkbox"
+            /></label>
+          </section>
+        </div>
+      </aside>
+    </main>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="dialog">
+      <div class="dialogHead">
+        <h2 id="dialogTitle"></h2>
+        <button class="close" id="closeDialog" title="Close"><i data-icon="X"></i></button>
       </div>
-      <div class="pane">
-        <div class="paneHead"><span>Cross-section A–B</span></div>
-        <canvas id="secC"></canvas>
-        <div id="secInfo" class="info"></div>
-      </div>
-    </div>
-  </div>
-</div>
-<script type="module" src="/src/main.js"></script>
-</body>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>
