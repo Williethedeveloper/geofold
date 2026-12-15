@@ -4,7 +4,7 @@ import { UNITS, BLOCK_DEPTH, S0, unitFromS } from '../src/geology.js';
 import { interval, foldParts } from '../src/beds.js';
 import { vectors, interpolate, sample, heightField, exampleMap, unitAt } from '../src/cartography.js';
 import { contextOf, localPlan, validatePlan, review } from '../src/changes.js';
-import geogpt, { parseRequest } from '../api/geogpt.js';
+import geogpt, { parseRequest, readAnswer } from '../api/geogpt.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' differs from ' + b);
 test('the restored column is contiguous with the specified thicknesses', () => {
@@ -189,56 +189,130 @@ test('reject unexpected controls, invalid geometry, duplicate changes and bad va
   assert.throws(() => parseRequest({ prompt: 'Test', context: { notes: 'Private' } }));
 });
 
-test('hosted editing enforces the classroom code and validates a simulated model response', async (t) => {
-  const keys = ['OPENAI_API_KEY', 'GEOGPT_ACCESS_CODE'];
-  const previous = keys.map((k) => process.env[k]);
-  t.after(() =>
-    keys.forEach((k, i) => {
-      if (previous[i] === undefined) delete process.env[k];
-      else process.env[k] = previous[i];
-    }),
-  );
-  for (const k of keys) delete process.env[k];
-  async function request(method, code, body = { prompt: 'Show the hinge', context: { axis: 45 } }) {
-    const res = {
-      setHeader() {},
-      status(n) {
-        this.code = n;
-        return this;
-      },
-      json(data) {
-        return { status: this.code, data };
-      },
-    };
-    return geogpt(
-      { method, headers: { 'content-type': 'application/json', 'x-geofold-code': code }, body },
-      res,
-    );
+function geoEvent(text, end = true) {
+  const block = encodeURIComponent(JSON.stringify([{ type: 'MarkDown', content: encodeURIComponent(text) }]));
+  const payload = '<type>-1</type><markdown>' + block + '</markdown>' + (end ? '<end></end>' : '');
+  return 'event:message\r\ndata: ' + JSON.stringify(JSON.stringify(payload)) + '\r\n\r\n';
+}
+test('GeoChat reads the final encoded Markdown and requires a complete stream', () => {
+  const answer = 'Dip 25° SW, 30% exposed.\nWhat happens next?';
+  assert.equal(readAnswer(geoEvent('Earlier', false) + geoEvent(answer)), answer);
+  assert.equal(readAnswer(geoEvent(answer).split('data: ')[1].trim()), answer);
+  assert.throws(() => readAnswer(geoEvent('Incomplete', false)));
+  assert.throws(() => readAnswer('<end></end>'));
+});
+
+function useConfig(t) {
+  const keys = ['GEOGPT_API_KEY', 'GEOGPT_ACCESS_CODE', 'GEOGPT_MODEL', 'OPENAI_API_KEY'];
+  for (const k of keys) {
+    const old = process.env[k];
+    t.after(() => {
+      if (old === undefined) delete process.env[k];
+      else process.env[k] = old;
+    });
+    delete process.env[k];
   }
-  assert.deepEqual((await request('GET')).data, { available: false, locked: false });
+}
+async function request(method, code, body = { prompt: 'Show the hinge', context: { axis: 45 } }) {
+  const res = {
+    setHeader() {},
+    status(n) {
+      this.code = n;
+      return this;
+    },
+    json(data) {
+      return { status: this.code, data };
+    },
+  };
+  return geogpt(
+    { method, headers: { 'content-type': 'application/json', 'x-geofold-code': code }, body },
+    res,
+  );
+}
+
+test('GeoGPT needs its own key, honours classroom access and validates each proposed change', async (t) => {
+  useConfig(t);
+  process.env.OPENAI_API_KEY = 'unrelated';
+  const unavailable = { available: false, locked: false, model: null };
+  assert.deepEqual((await request('GET')).data, unavailable);
   assert.equal((await request('POST')).status, 503);
-  process.env.OPENAI_API_KEY = 'simulation';
+  process.env.GEOGPT_API_KEY = 'simulation';
+  process.env.GEOGPT_MODEL = 'unknown';
+  assert.deepEqual((await request('GET')).data, unavailable);
+  delete process.env.GEOGPT_MODEL;
   process.env.GEOGPT_ACCESS_CODE = 'test-class';
   const simulated = localPlan('Show the hinge');
   const provider = t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(url, 'https://api.openai.com/v1/responses');
-    const request = JSON.parse(options.body);
-    assert.equal(request.store, false);
-    assert.equal(request.text.format.strict, true);
-    assert.deepEqual(JSON.parse(request.input).context, { axis: 45 });
-    return {
-      ok: true,
-      json: async () => ({
-        output: [{ content: [{ type: 'output_text', text: JSON.stringify(simulated) }] }],
-      }),
-    };
+    assert.equal(options.headers.Authorization, 'Bearer simulation');
+    if (options.method === 'GET') {
+      assert.equal(url, 'https://geogpt-sg.zero2x.org/be-api/service/api/geoChat/generate');
+      return Response.json({ code: '00000', data: 'sample-session' });
+    }
+    assert.equal(url, 'https://geogpt-sg.zero2x.org/be-api/service/api/geoChat/sendMsg');
+    assert.equal(options.headers.Accept, 'text/event-stream');
+    const message = JSON.parse(options.body);
+    assert.equal(message.sessionId, 'sample-session');
+    assert.equal(message.module, 'Qwen2.5-72B-GeoGPT');
+    assert.equal(message.isRAG, false);
+    assert.equal(message.isRAGCommon, false);
+    assert.deepEqual(JSON.parse(message.text.split('\n').at(-1)), {
+      context: { axis: 45 },
+      prompt: 'Show the hinge',
+    });
+    return new Response(geoEvent('```json\n' + JSON.stringify(simulated) + '\n```'));
   });
-  assert.deepEqual((await request('GET')).data, { available: true, locked: true });
+  assert.deepEqual((await request('GET')).data, {
+    available: true,
+    locked: true,
+    model: 'Qwen2.5-72B-GeoGPT',
+  });
   assert.equal((await request('POST')).status, 403);
   assert.equal((await request('POST', 'test-class', {})).status, 400);
   assert.equal(provider.mock.callCount(), 0);
-  assert.deepEqual(await request('POST', 'test-class'), { status: 200, data: simulated });
+  const result = await request('POST', 'test-class');
+  assert.equal(result.status, 200);
+  assert.deepEqual(validatePlan(result.data), validatePlan(simulated));
   simulated.changes[0].value = 'invalid';
   assert.equal((await request('POST', 'test-class')).status, 502);
-  assert.equal(provider.mock.callCount(), 2);
+  assert.equal(provider.mock.callCount(), 4);
+});
+
+test('a question can consult the public library but cannot return control changes', async (t) => {
+  useConfig(t);
+  process.env.GEOGPT_API_KEY = 'simulation';
+  process.env.GEOGPT_MODEL = 'Llama3.1-70B-GeoGPT';
+  let count = 0;
+  t.mock.method(globalThis, 'fetch', async (_, opts) => {
+    if (opts.method === 'GET') return Response.json({ code: '00000', data: 'session-' + ++count });
+    const message = JSON.parse(opts.body);
+    assert.equal(message.sessionId, 'session-' + count);
+    assert.equal(message.module, 'Llama3.1-70B-GeoGPT');
+    assert.equal(message.isRAG, false);
+    assert.equal(message.isRAGCommon, count === 1);
+    return new Response(geoEvent('The limbs dip away from the hinge.'));
+  });
+  for (const library of [true, false]) {
+    const answer = await request('POST', null, {
+      prompt: 'How do anticline limbs dip?',
+      mode: 'explain',
+      library,
+    });
+    assert.deepEqual(answer, {
+      status: 200,
+      data: { explanation: 'The limbs dip away from the hinge.', changes: [] },
+    });
+  }
+  assert.equal(count, 2);
+});
+
+test('failed sessions do not forward provider errors or invoke another model', async (t) => {
+  useConfig(t);
+  process.env.GEOGPT_API_KEY = 'simulation';
+  const provider = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ code: '0001', msg: 'internal failure' }),
+  );
+  const result = await request('POST');
+  assert.equal(provider.mock.callCount(), 1);
+  assert.equal(result.status, 502);
+  assert.doesNotMatch(JSON.stringify(result), /internal failure/);
 });

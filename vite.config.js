@@ -4,8 +4,8 @@ import geogpt from './api/geogpt.js';
 // Adapt Vite's Node server to the same handler as the Vercel function.
 // Only server-side environment variables are read. The client sees the status response.
 function configure(server) {
-  const env = loadEnv(server.config.mode, process.cwd(), ['OPENAI_API_KEY', 'GEOGPT_']);
-  for (const name of ['OPENAI_API_KEY', 'GEOGPT_ACCESS_CODE', 'GEOGPT_MODEL']) {
+  const env = loadEnv(server.config.mode, process.cwd(), ['GEOGPT_']);
+  for (const name of ['GEOGPT_API_KEY', 'GEOGPT_ACCESS_CODE', 'GEOGPT_MODEL']) {
     if (env[name]) process.env[name] ??= env[name];
   }
   server.middlewares.use('/api/geogpt', async (req, res, next) => {

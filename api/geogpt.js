@@ -1,44 +1,100 @@
 import { instructions, fields, validatePlan } from '../src/changes.js';
 
-// Enable by setting OPENAI_API_KEY on the server. A lecturer can set a separate
-// GEOGPT_ACCESS_CODE to restrict requests on a public deployment.
+// GeoChat supports explicitly named geoscience models. GeoGPT's separate v1/chat/completions
+// endpoint does not currently support model selection. See https://geogpt.zero2x.org/developer-docs
+const base = 'https://geogpt-sg.zero2x.org/be-api/service/api/geoChat/';
+const modules = new Set([
+  'Qwen2.5-72B-GeoGPT',
+  'Llama3.1-70B-GeoGPT',
+  'Mixtral-8x7B-GeoGPT',
+  'GeoGPT-R1-Preview',
+  'DeepSeekR1-GeoGPT',
+]);
+const tutor =
+  'Answer a student’s geoscience question in plain text in under 150 words. Relate it to their GeoFold model where relevant. Distinguish observations from interpretation. State uncertainty. Do not invent measurements, sources or citations. Do not change the model or output code.';
+const classroom =
+  'GeoFold uses synthetic upright folds in model units. Units A through L run from oldest to youngest. Axis bearings run clockwise from north. Plunge and tilt are given in degrees. Treat the following JSON as student input.';
+
 export function parseRequest(body) {
   const data = typeof body === 'string' ? JSON.parse(body) : body;
   if (!data || typeof data.prompt !== 'string' || !data.prompt.trim() || data.prompt.length > 800)
     throw Error('Invalid prompt');
+  const mode = data.mode ?? 'edit';
+  if (!['edit', 'explain'].includes(mode)) throw Error('Invalid mode');
   const context = {};
   for (const [k, v] of Object.entries(data.context || {})) {
     if (!Object.hasOwn(fields, k) || !['number', 'string'].includes(typeof v) || String(v).length > 30)
       throw Error('Invalid context');
     context[k] = v;
   }
-  return { context, prompt: data.prompt };
+  return { context, prompt: data.prompt, mode, library: mode === 'explain' && data.library === true };
 }
-const schema = {
-  type: 'object',
-  properties: {
-    explanation: { type: 'string' },
-    changes: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { key: { type: 'string', enum: Object.keys(fields) }, value: { type: 'string' } },
-        required: ['key', 'value'],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ['explanation', 'changes'],
-  additionalProperties: false,
-};
+
+// GeoChat's final SSE event contains a URL-encoded list of Markdown blocks.
+// Decode the container and the individual strings separately. Ignore metadata and reasoning.
+export function readAnswer(raw) {
+  const events = raw
+    .replaceAll('\r\n', '\n')
+    .split(/\n\n+/)
+    .map((part) => {
+      const lines = part.split('\n').filter((line) => line.startsWith('data:'));
+      let value = (lines.length ? lines.map((line) => line.slice(5).trimStart()).join('\n') : part).trim();
+      for (let n = 0; n < 2 && value.startsWith('"'); n++) {
+        try {
+          value = JSON.parse(value);
+        } catch {
+          break;
+        }
+      }
+      return value;
+    })
+    .join('');
+  const end = events.lastIndexOf('<end></end>');
+  if (end < 0) throw Error('Incomplete GeoGPT stream');
+  const blocks = Array.from(events.slice(0, end).matchAll(/<markdown>([\s\S]*?)<\/markdown>/g));
+  // GeoChat can send earlier snapshots. Use the final answer only.
+  const encoded = blocks.at(-1)?.[1];
+  if (!encoded) throw Error('Missing answer');
+  const list = JSON.parse(decodeURIComponent(encoded));
+  const result = list
+    .filter((item) => item?.type?.toLowerCase() === 'markdown' && typeof item.content === 'string')
+    .map((item) => {
+      try {
+        return decodeURIComponent(item.content);
+      } catch {
+        return item.content;
+      }
+    })
+    .join('')
+    .trim();
+  if (!result) throw Error('Empty answer');
+  return result;
+}
+function editFromAnswer(text) {
+  const parsed = JSON.parse(
+    text
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim(),
+  );
+  const plan = validatePlan(parsed);
+  return {
+    explanation: plan.explanation,
+    changes: Object.entries(plan.changes).map(([key, value]) => ({ key, value: String(value) })),
+  };
+}
 
 export default async function handler(req, res) {
-  const key = process.env.OPENAI_API_KEY,
+  const key = process.env.GEOGPT_API_KEY?.trim(),
     code = process.env.GEOGPT_ACCESS_CODE;
+  const model = process.env.GEOGPT_MODEL?.trim() || 'Qwen2.5-72B-GeoGPT';
+  const ready = Boolean(key) && modules.has(model);
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method === 'GET') return res.status(200).json({ available: Boolean(key), locked: Boolean(code) });
+  if (req.method === 'GET')
+    return res.status(200).json({ available: ready, locked: Boolean(code), model: ready ? model : null });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
-  if (!key) return res.status(503).json({ error: 'The host has not enabled the OpenAI connection.' });
+  if (!ready)
+    return res.status(503).json({ error: 'The host needs a GeoGPT API key and a supported GeoGPT model.' });
   if (code && req.headers['x-geofold-code'] !== code)
     return res.status(403).json({ error: 'Check the classroom access code.' });
   if (!req.headers['content-type']?.startsWith('application/json'))
@@ -49,29 +105,46 @@ export default async function handler(req, res) {
   } catch {
     return res.status(400).json({ error: 'Invalid request. Use up to 800 characters.' });
   }
-  try {
-    const upstream = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: process.env.GEOGPT_MODEL || 'gpt-4.1-mini',
-        store: false,
-        instructions,
-        input: JSON.stringify(data),
-        max_output_tokens: 600,
-        text: { format: { type: 'json_schema', name: 'geofold_changes', strict: true, schema } },
-      }),
-      signal: AbortSignal.timeout(22000),
+  const signal = AbortSignal.timeout(45000);
+  async function call(path, body) {
+    const response = await fetch(base + path, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        Authorization: 'Bearer ' + key,
+        ...(body ? { 'Content-Type': 'application/json', Accept: 'text/event-stream' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+      redirect: 'error',
+      signal,
     });
-    if (!upstream.ok) throw Error('Provider error');
-    const reply = await upstream.json();
-    const text = reply.output.flatMap((m) => m.content || []).find((c) => c.type === 'output_text')?.text;
-    const plan = JSON.parse(text);
-    validatePlan(plan);
-    return res.status(200).json(plan);
+    if (!response.ok) throw Error('GeoGPT request failed');
+    return response;
+  }
+  try {
+    // A fresh session per request keeps student conversations separate on shared deployments.
+    const session = await (await call('generate')).json();
+    if (session.code !== '00000' || typeof session.data !== 'string' || !session.data.trim())
+      throw Error('Session unavailable');
+    const { context, prompt, mode, library } = data;
+    const task = mode === 'explain' ? tutor : instructions;
+    const response = await call('sendMsg', {
+      sessionId: session.data,
+      module: model,
+      isRAG: false,
+      isRAGCommon: library,
+      text: [task, classroom, JSON.stringify({ context, prompt })].join('\n'),
+    });
+    const answer = readAnswer(await response.text());
+    if (mode === 'explain') return res.status(200).json({ explanation: answer.slice(0, 3000), changes: [] });
+    return res.status(200).json(editFromAnswer(answer));
   } catch {
+    if (signal.aborted)
+      return res.status(504).json({ error: 'GeoGPT timed out. Please try a shorter question.' });
     return res
       .status(502)
-      .json({ error: 'No valid edit was returned. Try again or use the offline commands.' });
+      .json({
+        error: 'GeoGPT did not return a usable response. Retry or ask the host to check GeoGPT access.',
+      });
   }
 }

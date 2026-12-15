@@ -478,3 +478,21 @@ body[data-mode='lesson'] #geoGPT {
 #applyPlan {
   margin-top: 10px;
 }
+
+#explain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#libraryOption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+#libraryOption input {
+  accent-color: var(--teal);
+}
+#geoModes {
+  margin-bottom: 12px;
+}
