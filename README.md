@@ -23,6 +23,36 @@ Choose **? → Offline demo** from the built web app and save **GeoFold.html**. 
 - **Rock layers** lists the youngest unit first. Hiding a unit masks its colour on the exposed surfaces. Under **Display**, the inset shows map and section together on the 3D model.
 - In the hosted build, **? → Copy model link** saves the model settings and view in the URL. It excludes camera position, pins and notes. Recipients need access to the same deployment.
 
+## Dissect a formation
+
+In **Explore**, choose **Dissect fold**. Drag **Separation** and pick a bed on the model or from the list. **Isolate selection** and the arrow buttons let a class follow each of the twelve units from youngest to oldest. Clear **Restore eroded beds** to see what survives inside the block at the selected stage. Absent units are disabled. Restoration displays the full teaching sequence, including parts beyond the block boundaries.
+
+**Fold structure** separates one wavelength into two limbs and a hinge zone. The model is rotated to look along the axis. Compare the direction of dip on either side and toggle the hinge line and axial plane. The gaps and zone boundaries are teaching aids. Use **Save image** to export a PNG. Both this workspace and Map to 3D require WebGL.
+
+## Map to 3D
+
+Open the example valley and click the terrain to identify a geological polygon and inspect an elevation. Toggle the feature classes and compare with the view from above. Imports are processed locally. Save an image before closing the workspace. Imports and interpretations are temporary and excluded from model links.
+
+| Input | How to use it |
+| --- | --- |
+| PNG, JPEG, WebP or other browser-decodable map image | Start with a flat drape. Enter spot heights and click their locations, or match a colour to one known elevation. Use spot heights if contours share the same colour. Match other colours to water, vegetation, roads, buildings, fault traces or units. Review suggestions against the legend. |
+| GeoTIFF or TIFF | A single, non-palette band is interpreted as elevation. Verify the band and units first. NoData cells are filled at the valid minimum. Colour rasters work as map images. An elevation TIFF can be paired with an image if both cover exactly the same area and have matching orientation and aspect ratio. There is no automatic georeferencing or reprojection. |
+| GeoJSON | Use points, lines, polygons or their multi-geometries. Supply elevations as a third coordinate or attributes such as `ele`, `elevation` or `contour`. Include feature classes or common properties such as `natural`, `waterway`, `highway`, `building`, `fault`, `formation`, `unit` or `lithology`. Six-digit hex fill and stroke colours are supported. |
+
+Longitude and latitude are approximated on a local plane. Coordinates outside normal geographic bounds are assumed to be planar metres. Building polygons use height in metres, three metres per level or an eight-metre default, with a display cap. Trees and colour-derived building heights are illustrative. Elevation samples use inverse-distance weighting with up to 500 points. Display relief is scaled independently from plan distances. Brightness as height is for illustration only. A flat map cannot determine missing elevations, fault dips or buried contacts. Geological polygons and traces describe the surface. The solid base represents unknown material.
+
+Use classroom-sized extracts up to 40 MB, with at most 40 megapixels per TIFF or 10,000 features and 300,000 vertices per GeoJSON. The viewer resamples large datasets. Export PDF maps to an image first.
+
+## GeoGPT
+
+In Explore choose **GeoGPT**, enter an edit, then select **Preview edit**. Compare the old and proposed values before selecting **Apply changes**. Reopen GeoGPT to undo the last edit. Ask students to predict the result first. Try “Make it a syncline plunging NE at 15°”, “Isolate layer F” and “Show the hinge zone”.
+
+- **Offline commands** run on simple rules with no language model, account or network.
+- **On-device language model** uses the browser Prompt API where available. First use can require a model download.
+- **OpenAI · hosted** uses the server function in `api/geogpt.js`. On Vercel, import the GitHub repo using the Vite preset, use `npm run build` and `dist`, then set `OPENAI_API_KEY` in the project environment and redeploy. Set `GEOGPT_ACCESS_CODE` to restrict usage to the class. Without that setting anyone with the URL can use the billable endpoint. Consider rate limits and provider budget alerts before public use. The default model is `gpt-4.1-mini`. Set `GEOGPT_MODEL` for a different Responses API model supporting structured outputs. For local development, use an ignored `.env.local` file and restart Vite. Keep keys server-side. Never prefix them with `VITE_`.
+
+Hosted edits send the request text and current model controls to OpenAI. They exclude imported files and field notes. Avoid putting personal details in prompts. GeoGPT can only propose supported fold controls, stages, sections, layers and views. It cannot run arbitrary code, interpret uploaded maps or verify the geology. A static-only host or downloaded HTML supports the local options.
+
 ## Model limits
 
 The Nigerian examples are teaching models inspired by the Abakaliki Anticlinorium and Afikpo Syncline in the Lower Benue Trough. The generic rock sequence, terrain and river are synthetic. The model uses an upright sinusoidal fold train with constant vertical bed spacing, a linear plunge and optional regional tilt. Geometry uses arbitrary units. The history sequence uses relative stages, without absolute ages or a mechanical simulation of stresses, compaction or erosion rates.
@@ -31,6 +61,6 @@ X points east, Y north and Z up. Bearings are clockwise from north. Strike uses 
 
 ## Development
 
-Use Node.js 20 or later and npm. Run `npm ci`, `npm test`, then `npm run dev` to work on the app. Run `npm run build` followed by `npm run preview` to test the production site with its download buttons. The build generates a static site, a self-contained HTML file and a source archive in `dist/`. Deploy the contents of that directory together.
+Use Node.js 20 or later and npm. Run `npm ci`, `npm test`, then `npm run dev` to work on the app. Run `npm run build` followed by `npm run preview` to test the production site with its download buttons. The build generates a static site, a self-contained HTML file and a source archive in `dist/`. Deploy that directory for static use. Deploy the repository including the API function for hosted GeoGPT.
 
-The geometry and field measurements live in `src/geology.js`. The shared height field is in `src/land.js`. The block, materials and 2D views use `renderer.js`, `material.js` and `views2d.js`. The app uses locally bundled Inter and Manrope fonts, Lucide icons and Three.js. Their licenses are included in the offline file.
+The geometry and field measurements live in `src/geology.js`. The shared height field is in `src/land.js`. The block, materials and 2D views use `renderer.js`, `material.js` and `views2d.js`. The app uses locally bundled Inter and Manrope fonts, Lucide icons, GeoTIFF.js and Three.js. Their licenses are included in the offline file.

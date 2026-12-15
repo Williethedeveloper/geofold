@@ -1,0 +1,244 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { UNITS, BLOCK_DEPTH, S0, unitFromS } from '../src/geology.js';
+import { interval, foldParts } from '../src/beds.js';
+import { vectors, interpolate, sample, heightField, exampleMap, unitAt } from '../src/cartography.js';
+import { contextOf, localPlan, validatePlan, review } from '../src/changes.js';
+import geogpt, { parseRequest } from '../api/geogpt.js';
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' differs from ' + b);
+test('the restored column is contiguous with the specified thicknesses', () => {
+  for (const offset of [-3, 0, 4.7]) {
+    let top = offset - S0;
+    UNITS.forEach(({ t }, i) => {
+      const [a, b] = interval(i, offset);
+      near(a, top);
+      near(b - a, t);
+      top = b;
+    });
+  }
+});
+
+test('visible intervals match the main block and fill it from base to ground', () => {
+  for (const offset of [-7, -2, 0, 3, 8])
+    for (const ground of [-4, 0, 1.5]) {
+      let top = -BLOCK_DEPTH;
+      UNITS.forEach((_, i) => {
+        const [a, b] = interval(i, offset, ground);
+        if (b <= a) return;
+        near(a, top);
+        assert.equal(unitFromS((a + b) / 2 - offset + S0), i);
+        top = b;
+      });
+      near(top, ground);
+    }
+});
+
+test('the two limbs and central hinge span one wavelength for both fold types', () => {
+  for (const sign of [1, -1]) {
+    const [a, h, b] = foldParts({ sign, axis: 45, wavelength: 17 });
+    assert.deepEqual([a.name, h.name, b.name], ['NW limb', 'Hinge zone', 'SE limb']);
+    near(a.max, h.min);
+    near(h.max, b.min);
+    near(b.max - a.min, 17);
+    near(h.min, -h.max);
+  }
+});
+
+test('GeoJSON imports terrain, feature classes, degrees, levels and feature colours', () => {
+  const m = vectors({
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { building: 'yes', 'building:levels': 3 },
+        geometry: {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [8, 6],
+              [8.01, 6],
+              [8, 6.01],
+              [8, 6],
+            ],
+          ],
+        },
+      },
+      {
+        type: 'Feature',
+        properties: { geology: 'sandstone', fill: '#ae9044' },
+        geometry: { type: 'Point', coordinates: [8, 6, 141] },
+      },
+      {
+        type: 'Feature',
+        properties: { ele: 42 },
+        geometry: {
+          type: 'MultiLineString',
+          coordinates: [
+            [
+              [8, 6.005],
+              [8.01, 6.005],
+            ],
+          ],
+        },
+      },
+    ],
+  });
+  assert.equal(m.geographic, true);
+  assert.ok(m.width > 1000 && m.width < 1300);
+  assert.deepEqual(
+    m.features.map((f) => f.kind),
+    ['building', 'geology', 'contour'],
+  );
+  assert.equal(m.features[0].height, 9);
+  assert.equal(m.features[1].colour, '#ae9044');
+  assert.equal(m.samples[0][2], 141);
+  assert.ok(m.samples.length > 3);
+  assert.equal(m.samples.at(-1)[2], 42);
+  assert.ok(m.features[0].paths[0][2][1] < m.features[0].paths[0][0][1]);
+});
+
+test('unit picking honours polygon holes and the order of overlapping units', () => {
+  const square = (a, b) => [
+    [a, a],
+    [b, a],
+    [b, b],
+    [a, b],
+    [a, a],
+  ];
+  const base = { kind: 'geology', type: 'Polygon', name: 'Shale', paths: [square(0, 1)] };
+  const features = [base, { ...base, name: 'Sandstone', paths: [square(0.1, 0.9), square(0.4, 0.6)] }];
+  assert.equal(unitAt(features, 0.2, 0.2), 'Sandstone');
+  assert.equal(unitAt(features, 0.5, 0.5), 'Shale');
+  assert.equal(unitAt(features, 1.1, 0.5), null);
+});
+
+test('the example includes natural, constructed and geological features', () => {
+  const map = exampleMap();
+  assert.equal(map.geographic, false);
+  const kinds = new Set(map.features.map((f) => f.kind));
+  for (const kind of ['water', 'forest', 'road', 'building', 'geology', 'fault', 'contour'])
+    assert.ok(kinds.has(kind));
+  const surface = heightField(map, 'points', 30);
+  assert.ok(surface.high > surface.low);
+});
+
+test('a map without elevations stays flat, and invalid inputs are rejected', () => {
+  const m = vectors({ type: 'Point', coordinates: [3, 5] });
+  assert.equal(m.samples.length, 0);
+  const field = heightField(m, 'flat', 10);
+  assert.equal(field.high, 0);
+  assert.equal(field.low, 0);
+  assert.throws(() => vectors({}), /No GeoJSON/);
+  assert.throws(() => vectors({ type: 'Point', coordinates: [3, Infinity] }), /coordinate/);
+  assert.throws(() => vectors({ type: 'Point', coordinates: [3, 4, -1e20] }), /elevation/);
+});
+
+test('interpolation preserves surveyed points and weights midpoints equally', () => {
+  const points = [
+    [0, 0, -10],
+    [1, 0, 30],
+  ];
+  near(interpolate(points, 0, 0), -10);
+  near(interpolate(points, 1, 0), 30);
+  near(interpolate(points, 0.5, 0), 10);
+  const dem = { w: 2, h: 2, data: [0, 10, 20, 30] };
+  near(sample(dem, 0.5, 0.5), 15);
+  near(sample(dem, 1, 1), 30);
+  const field = heightField({ aspect: 1, dem }, 'dem', 10);
+  near(field.low, 0);
+  near(field.high, 30);
+  near(sample(field, 0, 1), 20);
+});
+
+test('preview translates classroom requests without editing the original state', () => {
+  const state = { time: 1, sign: 1, plunge: 7, cover: true, secAz: 90, pins: ['private note'] };
+  const context = contextOf(state, 'block');
+  assert.equal(context.pins, undefined);
+  const edit = (text) => review(localPlan(text), context);
+  const proposal = edit('Make it a syncline plunging NE at 15°');
+  assert.deepEqual(proposal.changes, { fold: 'syncline', axis: 45, plunge: 15 });
+  assert.ok(proposal.rows.some((r) => r[0] === 'Plunge' && r[1] === 7 && r[2] === 15));
+  assert.equal(state.plunge, 7);
+  assert.deepEqual(edit('Hide the cover and show labels').changes, { cover: 'off', labels: 'on' });
+  assert.deepEqual(edit('Isolate layer F').changes, { view: 'layers', layer: 'F' });
+  assert.deepEqual(edit('Show the hinge zone').changes, { view: 'structure', part: 'hinge' });
+  assert.deepEqual(edit('Show the map').changes, { view: 'map' });
+  assert.deepEqual(edit('Map to 3D').changes, { view: 'import' });
+  const rotated = review(localPlan('Set section direction to 90'), { secAz: 45, secOff: 12 });
+  assert.equal(rotated.changes.secOff, 9.5);
+  assert.deepEqual(edit('Unknown command').changes, {});
+});
+
+test('reject unexpected controls, invalid geometry, duplicate changes and bad values', () => {
+  const item = (key, value) => ({ key, value });
+  for (const changes of [
+    [item('unknown', 'x')],
+    [item('plunge', '30')],
+    [item('axis', '43')],
+    [item('amp', 'NaN')],
+    [item('amp', '1'), item('amp', '2')],
+    [item('part', 'hinge'), item('layer', 'A')],
+    [item('secOff', '10')],
+    [item('cover', 'maybe')],
+    [item('plunge', true)],
+  ])
+    assert.throws(() => review({ explanation: 'Test', changes }, { secAz: 90 }));
+  assert.throws(() => validatePlan(null));
+  assert.throws(() => parseRequest({ prompt: ' ', context: {} }));
+  assert.throws(() => parseRequest({ prompt: 'Test', context: { notes: 'Private' } }));
+});
+
+test('hosted editing enforces the classroom code and validates a simulated model response', async (t) => {
+  const keys = ['OPENAI_API_KEY', 'GEOGPT_ACCESS_CODE'];
+  const previous = keys.map((k) => process.env[k]);
+  t.after(() =>
+    keys.forEach((k, i) => {
+      if (previous[i] === undefined) delete process.env[k];
+      else process.env[k] = previous[i];
+    }),
+  );
+  for (const k of keys) delete process.env[k];
+  async function request(method, code, body = { prompt: 'Show the hinge', context: { axis: 45 } }) {
+    const res = {
+      setHeader() {},
+      status(n) {
+        this.code = n;
+        return this;
+      },
+      json(data) {
+        return { status: this.code, data };
+      },
+    };
+    return geogpt(
+      { method, headers: { 'content-type': 'application/json', 'x-geofold-code': code }, body },
+      res,
+    );
+  }
+  assert.deepEqual((await request('GET')).data, { available: false, locked: false });
+  assert.equal((await request('POST')).status, 503);
+  process.env.OPENAI_API_KEY = 'simulation';
+  process.env.GEOGPT_ACCESS_CODE = 'test-class';
+  const simulated = localPlan('Show the hinge');
+  const provider = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.openai.com/v1/responses');
+    const request = JSON.parse(options.body);
+    assert.equal(request.store, false);
+    assert.equal(request.text.format.strict, true);
+    assert.deepEqual(JSON.parse(request.input).context, { axis: 45 });
+    return {
+      ok: true,
+      json: async () => ({
+        output: [{ content: [{ type: 'output_text', text: JSON.stringify(simulated) }] }],
+      }),
+    };
+  });
+  assert.deepEqual((await request('GET')).data, { available: true, locked: true });
+  assert.equal((await request('POST')).status, 403);
+  assert.equal((await request('POST', 'test-class', {})).status, 400);
+  assert.equal(provider.mock.callCount(), 0);
+  assert.deepEqual(await request('POST', 'test-class'), { status: 200, data: simulated });
+  simulated.changes[0].value = 'invalid';
+  assert.equal((await request('POST', 'test-class')).status, 502);
+  assert.equal(provider.mock.callCount(), 2);
+});

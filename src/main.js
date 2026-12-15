@@ -1,4 +1,6 @@
 import './style.css';
+import { geoGPT } from './assistant.js';
+import { openStudio } from './studio.js';
 import { hydrate, icon } from './icons.js';
 import {
   UNITS,
@@ -644,6 +646,7 @@ function resetPanels() {
     focusMode(false);
 }
 function resetSite(i) {
+  undoPoint = null;
   stop();
   resetPanels();
   Object.assign(state, defaults(i));
@@ -988,7 +991,13 @@ document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && document.body.classList.contains('present')) presentation(false);
 });
 document.addEventListener('keydown', (e) => {
-  if ($('dialog').open || e.altKey || e.metaKey || e.ctrlKey || e.target.matches('input,textarea,select'))
+  if (
+    document.querySelector('dialog[open]') ||
+    e.altKey ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.target.matches('input,textarea,select')
+  )
     return;
   if (e.key === 'Escape') {
     if (document.body.classList.contains('present')) presentation(false);
@@ -1050,6 +1059,9 @@ $('help').onclick = () => {
   modal(
     'GeoFold field guide',
     '<h3>Teach with the model</h3><p>Select the model name to compare Abakaliki and Afikpo. Play the history or select a stage. In Guided lesson, use the left and right arrows to move between steps. Present enlarges the workspace.</p>' +
+      '<h3>Take a fold apart</h3><p>In Explore, open Dissect fold. Pull the twelve beds apart with Separation and isolate a layer. Switch to Fold structure to compare the limbs and hinge. Save image captures your current view.</p>' +
+      '<h3>Read a map in 3D</h3><p>Try Map to 3D with the example valley, a GeoJSON file, a TIFF or an image. For a scan, mark spot heights and match colours to the legend. Only use contour colours when each elevation has a distinct colour. Save the view before closing. Imported maps stay on your device.</p>' +
+      '<h3>GeoGPT</h3><p>Try “Isolate layer F” or “Set plunge to 12°”. Preview, then apply. Reopen GeoGPT to undo. Offline commands use simple rules. Language models need browser support or a configured server.</p>' +
       '<h3>Collect evidence</h3><p>Use the ruler on the upper surface for strike and dip. The pin adds a label and saves a note. To draw a section, choose Map, select the knife and drag across the beds. Open Section to inspect A–B.</p>' +
       '<h3>Reading the geology</h3><p>These are simplified upright folds with synthetic terrain and generic units A–L, oldest to youngest. Coordinates and distances use model units. Trends run clockwise from north. The timeline illustrates relative stages in a simplified sequence. The river and land cover appear in the final stage.</p>' +
       (online
@@ -1064,3 +1076,59 @@ $('help').onclick = () => {
 };
 document.body.dataset.mode = 'explore';
 loadHash();
+
+function studio(kind, initial) {
+  stop();
+  if (!graphics) return toast('Enable WebGL to open this 3D workspace.');
+  openStudio(kind, state, initial);
+}
+$('dissect').onclick = () => studio('beds');
+$('to3d').onclick = () => studio('map');
+
+let undoPoint;
+function applyProposal(changes) {
+  const { layer, part, view: target, fold, stage, ...values } = changes;
+  const oldView = view;
+  const before = { view: oldView };
+  for (const [key, value] of Object.entries(values)) {
+    before[key] = state[key];
+    state[key] = value === 'on' ? true : value === 'off' ? false : value;
+  }
+  if (fold) {
+    before.sign = state.sign;
+    state.sign = fold === 'anticline' ? 1 : -1;
+  }
+  if (stage) {
+    before.time = state.time;
+    state.time = phases.findIndex((name) => name.toLowerCase() === stage) / 4;
+  }
+  if ('secAz' in values && !('secOff' in values)) before.secOff = state.secOff;
+  undoPoint = before;
+  sync();
+  setView(['map', 'section', 'block'].includes(target) ? target : oldView);
+  if (state.clipOn) orientCut();
+  refresh();
+  if (target === 'layers' || target === 'structure') {
+    studio('beds', { layer, part, structure: target === 'structure' });
+  } else if (target === 'import') studio('map');
+  else toast('Edit applied. Open GeoGPT to undo.');
+}
+function undoProposal() {
+  const { view: previous, ...values } = undoPoint;
+  undoPoint = null;
+  Object.assign(state, values);
+  sync();
+  setView(previous);
+  refresh();
+  toast('Restored the previous settings.');
+}
+$('geoGPT').onclick = () =>
+  geoGPT({
+    state,
+    getView: () => view,
+    modal,
+    close: closeModal,
+    apply: applyProposal,
+    undo: undoProposal,
+    canUndo: Boolean(undoPoint),
+  });

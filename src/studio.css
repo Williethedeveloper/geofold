@@ -1,0 +1,480 @@
+#expandTools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: var(--gap);
+}
+#expandTools button,
+#geoGPT {
+  color: #08736b;
+  background: #e7f7f3;
+  border: 1px solid #bce2db;
+  padding: 0 7px;
+  gap: 6px;
+  white-space: nowrap;
+  height: 38px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+#geoGPT {
+  padding-inline: 12px;
+  font-size: 13px;
+  border-radius: 20px;
+}
+#expandTools .lucide,
+#geoGPT .lucide {
+  width: 16px;
+}
+#expandTools button:hover,
+#geoGPT:hover {
+  background: #d1f0e9;
+}
+body[data-mode='quiz'] #geoGPT,
+body.present #geoGPT {
+  display: none;
+}
+body:has(.studio[open]) {
+  overflow: hidden;
+}
+dialog.studio {
+  padding: 0;
+  width: min(1480px, 97vw);
+  max-width: 97vw;
+  max-height: 96dvh;
+  height: min(960px, 94dvh);
+  border: 0;
+  background: #fff;
+  overflow: hidden;
+}
+.labFrame {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(286px, 26vw, 365px);
+  grid-template-rows: 61px minmax(0, 1fr);
+}
+.labHead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  grid-column: 1/-1;
+  padding: 0 17px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.labHead > .lucide {
+  color: var(--teal);
+}
+.labHead .secondary {
+  margin-left: auto;
+  font-size: 12px;
+}
+.labStage {
+  position: relative;
+  overflow: hidden;
+  background-color: #edf3f6;
+  background-image: radial-gradient(#cddae1 0.8px, transparent 1px);
+  background-size: 23px 23px;
+}
+.labControls {
+  min-height: 0;
+  overflow: auto;
+  padding: 20px;
+  border-left: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+#labCanvas {
+  display: block;
+  position: absolute;
+  inset: 58px 0 72px;
+  width: 100%;
+  height: calc(100% - 130px);
+  cursor: grab;
+  touch-action: none;
+}
+#labCanvas:active {
+  cursor: grabbing;
+}
+.labName {
+  position: absolute;
+  left: 26px;
+  top: 22px;
+  max-width: 73%;
+  pointer-events: none;
+}
+.labName h3 {
+  color: var(--teal);
+  font-size: 10.5px;
+  margin-bottom: 2px;
+}
+.labName strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 clamp(16px, 1.65vw, 26px)/1.4 Manrope;
+  letter-spacing: -0.03em;
+}
+.labTools {
+  position: absolute;
+  top: 20px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+}
+.labTools button,
+.partNav button {
+  width: 34px;
+  height: 34px;
+}
+#labFoot {
+  position: absolute;
+  bottom: 19px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  padding: 12px 16px;
+  width: calc(100% - 50px);
+  max-width: 650px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: #344f60;
+  font-size: 13px;
+  text-align: center;
+}
+.studio .small {
+  font-size: 12px;
+  color: #4d6576;
+  line-height: 1.55;
+  margin: 10px 0;
+}
+.labTabs,
+.partNav {
+  display: flex;
+  background: #eff4f6;
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 20px;
+}
+.labTabs button {
+  flex: 1;
+  min-height: 36px;
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 0 6px;
+}
+.labTabs button.chosen {
+  background: white;
+  color: var(--teal);
+  box-shadow: 0 1px 4px #133a481f;
+}
+.partNav {
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px;
+  margin: 12px 0;
+}
+#every {
+  width: auto;
+  padding: 0 14px;
+  font-size: 12px;
+}
+.labControls .row {
+  margin-bottom: 12px;
+}
+#partList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+#partList button {
+  font-size: 13px;
+  padding: 7px 10px;
+  justify-content: flex-start;
+  gap: 10px;
+  border: 1px solid transparent;
+}
+#partList button.chosen {
+  border-color: #75bcb3;
+  color: #096d65;
+  background: var(--tint);
+}
+#partList small {
+  margin-left: auto;
+}
+#partList b {
+  color: var(--ink);
+  width: 17px;
+}
+@media (max-width: 1210px) {
+  header .brand {
+    min-width: 0;
+  }
+  .actions {
+    gap: 5px;
+  }
+  header nav {
+    gap: 12px;
+  }
+  #geoGPT {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 995px) and (min-width: 691px) {
+  header #geoGPT span {
+    display: none;
+  }
+  header nav {
+    gap: 5px;
+  }
+  header #geoGPT {
+    width: 33px;
+    height: 33px;
+  }
+}
+@media (max-width: 780px) {
+  dialog.studio {
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: 100vw;
+    width: 100vw;
+    border-radius: 0;
+  }
+  .labFrame {
+    grid-template-columns: 1fr;
+    grid-template-rows: 54px minmax(230px, 49dvh) minmax(0, 1fr);
+  }
+  .labHead {
+    padding: 0 9px 0 14px;
+    gap: 8px;
+  }
+  .labHead h2 {
+    font-size: 16px;
+  }
+  .labHead .secondary span {
+    display: none;
+  }
+  .labControls {
+    padding: 13px 17px 28px;
+    border-top: 1px solid var(--line);
+  }
+  .labName {
+    left: 12px;
+    top: 10px;
+    max-width: 79%;
+  }
+  .labName h3 {
+    font-size: 9px;
+  }
+  .labTools {
+    right: 7px;
+    top: 10px;
+  }
+  .labTools button {
+    width: 25px;
+    height: 27px;
+  }
+  .labTools .lucide {
+    width: 15px;
+  }
+  #labFoot {
+    font-size: 11px;
+    bottom: 7px;
+    width: 96%;
+    padding: 6px 10px;
+    max-height: 66px;
+    overflow: auto;
+  }
+  #labCanvas {
+    inset: 41px 0 61px;
+    width: 100%;
+    height: calc(100% - 102px);
+  }
+  .labTabs {
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 490px) {
+  #geoGPT {
+    width: 32px;
+    height: 32px;
+  }
+  #geoGPT span {
+    display: none;
+  }
+  .actions {
+    gap: 2px !important;
+  }
+  header {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .actions button {
+    padding: 0 4px;
+  }
+  .brand {
+    font-size: 20px;
+    gap: 3px;
+  }
+  .brand svg {
+    width: 26px;
+  }
+  #expandTools button {
+    font-size: 11px;
+  }
+}
+@media (max-height: 575px) and (orientation: landscape) {
+  .labFrame {
+    grid-template-columns: minmax(0, 1fr) 258px;
+    grid-template-rows: 48px minmax(0, 1fr);
+  }
+}
+#mapError {
+  color: #933d32;
+  background: #ffefe6;
+  padding: 10px;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.mapGroup {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.mapGroup select {
+  font-size: 13px;
+}
+#inputPreview {
+  cursor: crosshair;
+  border-radius: 5px;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 10px 0;
+  outline: 1px solid var(--line);
+}
+#features,
+#edits {
+  margin-block: 9px;
+  display: grid;
+  gap: 4px;
+}
+#features button,
+#edits button {
+  justify-content: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  padding: 6px;
+}
+.unitNames {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  margin: 0 0 6px 29px;
+  overflow-wrap: anywhere;
+}
+.unitNames > span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#features button[aria-pressed='false'] + .unitNames {
+  display: none;
+}
+#features button small {
+  margin-left: auto;
+}
+#features [aria-pressed='false'] {
+  opacity: 0.52;
+  text-decoration: line-through;
+}
+#features .lucide,
+#edits .lucide {
+  width: 16px;
+}
+#edits .lucide {
+  margin-left: auto;
+}
+.inlineNumber {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.inlineNumber input {
+  max-width: 105px;
+  padding: 6px 8px;
+  border: 1px solid #bed0d6;
+  border-radius: 7px;
+}
+body[data-mode='lesson'] #geoGPT {
+  display: none;
+}
+#engineHelp {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #51697b;
+}
+#classCode {
+  width: 100%;
+  border: 1px solid #cad8df;
+  border-radius: 9px;
+  margin: 0 0 10px;
+  padding: 9px;
+}
+#ask {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+.examples {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.examples button {
+  background: #e9f6f4;
+  color: #186860;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+#response {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+#editsList > div {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+#editsList b {
+  font-size: 11px;
+  color: #51697b;
+}
+#editsList b + b {
+  text-align: center;
+}
+#editsList span + span {
+  font-size: 12px;
+  text-align: center;
+  background: #f0f3f6;
+  color: #627789;
+  border-radius: 6px;
+  padding: 5px;
+}
+#editsList span:last-child {
+  background: #e0f5f0;
+  color: #006c63;
+  font-weight: 640;
+}
+#applyPlan {
+  margin-top: 10px;
+}

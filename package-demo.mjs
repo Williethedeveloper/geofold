@@ -20,7 +20,7 @@ function asset(extension) {
   if (matches.length !== 1) throw Error('Expected one ' + extension + ' asset');
   return read('dist/assets/' + matches[0], 'utf8');
 }
-const licenses = ['three', 'lucide', '@fontsource-variable/inter', '@fontsource-variable/manrope']
+const licenses = ['three', 'geotiff', 'lucide', '@fontsource-variable/inter', '@fontsource-variable/manrope']
   .map((pkg) => pkg + '\n' + read('node_modules/' + pkg + '/LICENSE', 'utf8'))
   .join('\n\n');
 const offline = html
@@ -38,9 +38,10 @@ const sources = [
   'package.json',
   'package-lock.json',
   'package-demo.mjs',
+  'vite.config.js',
   'README.md',
   '.gitignore',
-  ...['src', 'test'].flatMap((dir) => readdirSync(dir).map((file) => dir + '/' + file)),
+  ...['src', 'api', 'test'].flatMap((dir) => readdirSync(dir).map((file) => dir + '/' + file)),
 ];
 write(
   'dist/GeoFold-source.zip',

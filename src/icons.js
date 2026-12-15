@@ -42,6 +42,10 @@ import {
   Compass,
   ChevronRight,
   FolderDown,
+  Sparkles,
+  MapPinned,
+  Upload,
+  Undo2,
 } from 'lucide';
 const icons = {
   Box,
@@ -86,6 +90,10 @@ const icons = {
   Compass,
   ChevronRight,
   FolderDown,
+  Sparkles,
+  MapPinned,
+  Upload,
+  Undo2,
 };
 export function icon(name) {
   const svg = createElement(icons[name]);

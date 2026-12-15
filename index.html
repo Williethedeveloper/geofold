@@ -37,6 +37,7 @@
         <button data-mode="quiz"><i data-icon="Trophy"></i>Challenge</button>
       </nav>
       <div class="actions">
+        <button id="geoGPT" title="GeoGPT"><i data-icon="Sparkles"></i><span>GeoGPT</span></button>
         <button id="notes" title="Field notes">
           <i data-icon="NotebookPen"></i><span>Field notes</span><b id="count" hidden></b>
         </button>
@@ -163,6 +164,10 @@
         </div>
         <div id="panelBody">
           <section id="explore">
+            <div id="expandTools">
+              <button id="dissect"><i data-icon="Layers"></i>Dissect fold</button>
+              <button id="to3d"><i data-icon="MapPinned"></i>Map to 3D</button>
+            </div>
             <div class="foldBlock">
               <h3>Fold type</h3>
               <div class="foldChoice">
