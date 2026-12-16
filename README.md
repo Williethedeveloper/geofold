@@ -1,10 +1,20 @@
-# GeoFold classroom demo
+# GeoFold
 
-An interactive lab for comparing synthetic outcrops, structural measurements, geological maps and sections. Built from Williethedeveloper/geofold at commit `69b0526` with Three.js and Vite.
+The dashboard connects four short geoscience courses to interactive labs, Python notebooks, downloadable datasets and a 3D structural geology studio. All included measurements are synthetic. The site works on static hosting with optional server endpoints for the lab assistant.
+
+## Teaching with GeoFold
+
+- Begin in **Course Catalogue**. Each course has two lesson checks and one practical report. **My Learning** resumes your next activity. Select your avatar to set the name on new reports.
+- In **Virtual Laboratories**, adjust the controls, check the graph against the underlying observations and write an interpretation. **Projects & Portfolio** saves the results with the settings used. A structural lab can pass its plunge to **3D Studio**. Use the GeoFold logo to return.
+- **Dataset Library** includes a fold traverse, seismic reflections, copper assays and labelled rock samples. Each dataset is available as CSV and in a working notebook. These small teaching examples cannot establish field conditions or real model performance.
+- **Python Notebooks** runs Python 3 in the browser through Pyodide 0.27.7. The first run needs a connection to cdn.jsdelivr.net. Run all cells in order or press Shift + Enter to run one cell. Only execute code you trust. Code runs in a worker inside a sandboxed frame. Standard library examples are included. Outputs and variables are temporary. Download a Jupyter notebook to keep the source and run it elsewhere.
+- In **Lecturer Workspace**, create an assignment, then copy the link for students who can access the same site. The link contains the title, instructions and optional due date. Keep private information out of it. The due date is informational. Students can add the activity to My Learning and send you the exported JSON report. Open that file in Lecturer Workspace to recalculate the results. Reports are editable by their authors and do not verify identity.
+- This edition uses a single local profile per browser and site. Progress, drafts, reports and notebook source use local storage. Use separate browser profiles on a shared computer. Clearing site storage removes local work. No logins, cloud gradebook, automatic submission or role restrictions are included. The public website and private backup have separate storage.
+- **GeoGPT** opens the model picker in the Studio. The assistant uses the fold controls. It has no access to your notebook code or submissions.
 
 ## Before the demo
 
-Choose **? → Offline demo** from the built web app and save **GeoFold.html**. Open the file in a current desktop browser with WebGL enabled. All code, fonts and landscape textures are local. Test once with the venue laptop disconnected from the internet. If 3D is unavailable, the geological map and section still work. For a projector, select **Present**. The browser may keep its own window controls visible.
+Choose **Help & resources → Download offline edition** and save **GeoFold.html**. The courses, simulations, data, fonts and Studio are bundled. Python runtime downloads, connected models and shareable links need a connection. Open **3D Studio** for the following demonstration. If WebGL is unavailable, the geological map and section still work. Select **Present** for a projector.
 
 ## A three-minute classroom demonstration
 

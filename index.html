@@ -4,15 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#f0f5f7" />
-    <title>GeoFold · Virtual geology lab</title>
+    <title>GeoFold · Geoscience learning</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23097e76' d='M0 19 13 4 22 13 29 8 40 19 22 30Z'/%3E%3Cpath fill='%23193044' d='m0 23 22 11 18-11v6L22 40 0 29Z'/%3E%3C/svg%3E"
     />
   </head>
   <body>
+    <div id="campus"></div>
     <header>
-      <div class="brand">
+      <a class="brand" id="backToHub" href="#/" title="Return to dashboard">
         <svg viewBox="0 0 44 42" width="41" height="40" aria-hidden="true">
           <path
             fill="#132f40"
@@ -30,7 +31,7 @@
             transform="translate(0 -8)"
           /></svg
         >GeoFold
-      </div>
+      </a>
       <nav aria-label="Workspace">
         <button data-mode="explore" class="active"><i data-icon="Box"></i>Explore</button>
         <button data-mode="lesson"><i data-icon="BookOpen"></i>Guided lesson</button>
@@ -263,6 +264,6 @@
       </div>
       <div id="content"></div>
     </dialog>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/academy.js"></script>
   </body>
 </html>
