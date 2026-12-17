@@ -43,7 +43,7 @@ Open **3D Studio → Rebuild an anticline**, the Structural Geology lab, or `#/r
 4. Offset the beds across a vertical fault. Change the east block downthrow to zero for a comparison without faulting.
 5. Cut the sequence at the land surface. Compare the rock colours on the topographic map with the schematic west–east section. Drag A or B along the dotted line or use the arrow keys on a marker. Try increasing erosion by 50 m and predict which unit gains exposure.
 
-A and B are the plan positions of the observations. The white circles in section mark the contacts at depth. Input elevations refer to the pre-fault datum. **Copy link** preserves all numerical settings and the selected step. Camera position and undo history stay local. Without WebGL, the plan and section remain interactive.
+A and B are the plan positions of the observations. The white circles in section mark the contacts at depth. Input elevations refer to the pre-fault datum. **Copy link** preserves all numerical settings and the selected step. Camera position and undo history stay local. Browsers without WebGL use a software renderer for this 3D exercise.
 
 This is a synthetic exercise with a prescribed geometry and synthetic terrain. It does not reconstruct the measured Sant Corneli geology or run GemPy. The exercise is independent of the Abakaliki and Afikpo examples.
 

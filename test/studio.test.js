@@ -11,6 +11,7 @@ import geogpt, { runGeoGPT, parseRequest, readAnswer } from '../api/geogpt.js';
 import * as THREE from 'three';
 import { readModel, reconstruction } from '../src/reconstruction.js';
 import { makeScene } from '../src/rebuild-scene.js';
+import { sectionRenderer } from '../src/section-renderer.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' differs from ' + b);
 test('the restored column is contiguous with the specified thicknesses', () => {
@@ -581,4 +582,48 @@ test('all five 3D stages have finite geometry and independently bounded fault bl
       }
     }
   }
+});
+
+test('software 3D renders all three outcrops and responds to orbiting the camera', () => {
+  const scene = new THREE.Scene(),
+    group = new THREE.Group();
+  scene.add(group);
+  makeScene(group)(reconstruction(readModel()));
+  const camera = new THREE.OrthographicCamera(-14, 14, 10, -10, 0.1, 500);
+  camera.up.set(0, 0, 1);
+  let data;
+  const noop = () => {};
+  const canvas = {
+    getContext: () => ({
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: (image) => {
+        data = image.data.slice();
+      },
+      save: noop,
+      restore: noop,
+      beginPath: noop,
+      moveTo: noop,
+      lineTo: noop,
+      stroke: noop,
+    }),
+  };
+  const renderer = sectionRenderer(canvas);
+  renderer.setSize(280, 200);
+  camera.position.set(0, -0.001, 50);
+  camera.lookAt(0, 0, 0);
+  renderer.render(scene, camera);
+  const plan = data,
+    counts = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    if (r > b && b > g) counts[0]++;
+    if (r > g && g > b) counts[1]++;
+    if (b > g && g > r) counts[2]++;
+  }
+  assert.ok(counts.every((n) => n > 1000));
+  camera.position.set(20, -40, 28);
+  camera.lookAt(0, 0, 0);
+  renderer.render(scene, camera);
+  assert.notDeepEqual(plan, data);
 });

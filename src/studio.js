@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { hydrate } from './icons.js';
+import { sectionRenderer } from './section-renderer.js';
 import { openRebuild } from './rebuild.js';
 import { openBeds } from './beds.js';
 import { openMap } from './map-lab.js';
@@ -47,20 +48,15 @@ export function openStudio(kind, state, initial = {}) {
   const canvas = $('labCanvas');
   const options = { antialias: true, alpha: true, preserveDrawingBuffer: true };
   const context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
-  if (!context) {
-    if (rebuild) {
-      modal.querySelector('.labTools').hidden = true;
-      canvas.setAttribute('aria-label', 'Geological plan view');
-      openRebuild({ $, modal, canvas, controls: modal.querySelector('.labControls') }, initial);
-      modal.addEventListener('close', () => modal.remove());
-    } else {
-      modal.close();
-      modal.remove();
-    }
+  if (!context && !rebuild) {
+    modal.close();
+    modal.remove();
     return modal;
   }
-  const renderer = new THREE.WebGLRenderer({ canvas, context, ...options });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const renderer = context
+    ? new THREE.WebGLRenderer({ canvas, context, ...options })
+    : sectionRenderer(canvas);
+  renderer.setPixelRatio?.(Math.min(2, devicePixelRatio));
   const camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 500);
   camera.up.set(0, 0, 1);
   const orbit = new OrbitControls(camera, canvas);
@@ -164,8 +160,8 @@ export function openStudio(kind, state, initial = {}) {
     ro.disconnect();
     orbit.dispose();
     disposeGroup(group);
-    renderer.dispose();
-    renderer.forceContextLoss();
+    renderer.dispose?.();
+    renderer.forceContextLoss?.();
     modal.remove();
   });
   face();

@@ -640,13 +640,6 @@ body[data-mode='lesson'] #geoGPT {
   inset: var(--head) 0 var(--section);
   height: calc(100% - var(--section) - var(--head));
 }
-.rebuild.planOnly #labCanvas {
-  object-fit: contain;
-  cursor: default;
-  max-width: 92%;
-  max-height: 90%;
-  margin: auto;
-}
 .rebuild #labFoot {
   bottom: 14px;
   height: calc(var(--section) - 16px);

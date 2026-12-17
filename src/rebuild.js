@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hydrate, icon } from './icons.js';
-import { reconstruction, settings, readModel, constrain, rocks, depth } from './reconstruction.js';
+import { reconstruction, settings, readModel, constrain, rocks } from './reconstruction.js';
 import { makeScene } from './rebuild-scene.js';
 
 const steps = [
@@ -78,44 +78,6 @@ function section(field, model) {
   return drawing;
 }
 
-// A north-up raster keeps the entire exercise available on devices without WebGL.
-function drawPlan(canvas, field) {
-  const ctx = canvas.getContext('2d');
-  const w = (canvas.width = 500),
-    h = (canvas.height = 300);
-  const img = ctx.createImageData(w, h);
-  const colors = rocks.map(([, hex]) =>
-    hex
-      .slice(1)
-      .match(/../g)
-      .map((k) => parseInt(k, 16)),
-  );
-  for (let j = 0; j < h; j++) {
-    const y = depth - (j * 2 * depth) / h;
-    for (let i = 0; i < w; i++) {
-      const x = (i * 20) / w - 10;
-      if (x < field.left || x > field.right) continue;
-      const z = field.roof(x, y);
-      const relief = field.clipped
-        ? field.terrain(x - 0.035, y + 0.035) - z
-        : field.contact(x - 0.035, y + 0.035) - z + field.gap + 0.88;
-      const tint = Math.max(0.48, Math.min(1.35, 0.96 - relief * 8));
-      const c =
-        field.fault && Math.abs(x - field.faultX(y)) < 0.045 ? [85, 23, 34] : colors[field.unit(x, y, z)];
-      const k = (j * w + i) * 4;
-      for (let n = 0; n < 3; n++) img.data[k + n] = c[n] * tint;
-      img.data[k + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  ctx.setLineDash([6, 5]);
-  ctx.strokeStyle = 'white';
-  ctx.beginPath();
-  ctx.moveTo(((field.left + 10) * w) / 20, h / 2);
-  ctx.lineTo(((field.right + 10) * w) / 20, h / 2);
-  ctx.stroke();
-}
-
 function slider(key, minStep = 1) {
   const [label, min, max, step] = settings[key];
   return `<label class="buildSlider" data-since="${minStep}">${label}<output for="rb-${key}"></output>
@@ -124,7 +86,7 @@ function slider(key, minStep = 1) {
 export function openRebuild(ui, params) {
   const { $, modal, canvas, controls, group, camera, orbit } = ui;
   const stage = modal.querySelector('.labStage');
-  const drawScene = group && makeScene(group);
+  const drawScene = makeScene(group);
   let model = readModel(params),
     active = 'A',
     field,
@@ -170,32 +132,16 @@ export function openRebuild(ui, params) {
     stage.append(b);
     return b;
   });
-  if (!camera) {
-    modal.classList.add('planOnly');
-    $('exportFrame').onclick = () => {
-      const link = document.createElement('a');
-      link.download = 'GeoFold-plan.png';
-      link.href = canvas.toDataURL();
-      link.click();
-    };
-  }
   function project(x, z) {
-    let u = (x + 10) / 20,
-      v = 0.5;
-    if (camera) {
-      const p = new THREE.Vector3(x, 0, z).add(group.position).project(camera);
-      u = (1 + p.x) / 2;
-      v = (1 - p.y) / 2;
-    }
-    const width = camera ? canvas.clientWidth : Math.min(canvas.clientWidth, (canvas.clientHeight * 5) / 3);
+    const p = new THREE.Vector3(x, 0, z).add(group.position).project(camera);
     return [
-      canvas.offsetLeft + canvas.clientWidth / 2 + width * (u - 0.5),
-      canvas.offsetTop + canvas.clientHeight * v,
+      canvas.offsetLeft + (canvas.clientWidth * (1 + p.x)) / 2,
+      canvas.offsetTop + (canvas.clientHeight * (1 - p.y)) / 2,
     ];
   }
   function place() {
     if (!field) return;
-    camera?.updateMatrixWorld();
+    camera.updateMatrixWorld();
     pins.forEach((pin, i) => {
       const x = i ? field.b : field.a;
       const [left, top] = project(x, field.roof(x, 0));
@@ -208,10 +154,8 @@ export function openRebuild(ui, params) {
   function render() {
     frame = 0;
     field = reconstruction(model);
-    if (drawScene) {
-      drawScene(field);
-      ui.draw();
-    } else drawPlan(canvas, field);
+    drawScene(field);
+    ui.draw();
     slice.innerHTML = section(field, model);
     place();
   }
@@ -220,8 +164,8 @@ export function openRebuild(ui, params) {
   };
   const watcher = new ResizeObserver(place);
   watcher.observe(canvas);
-  orbit?.addEventListener('change', place);
-  ui.fit?.(26.2, 18.6, [21, -50, 35]);
+  orbit.addEventListener('change', place);
+  ui.fit(26.2, 18.6, [21, -50, 35]);
 
   const sliders = [...controls.querySelectorAll('[data-setting]')];
   function numbers() {
@@ -262,8 +206,7 @@ export function openRebuild(ui, params) {
     model.step = step;
     if (step === 1) active = 'A';
     const [, name, caption] = steps[step - 1];
-    $('labTag').textContent =
-      `${camera ? 'Synthetic field model' : '2D plan · WebGL unavailable'}  /  ${step} of 5`;
+    $('labTag').textContent = `Synthetic field model  /  ${step} of 5`;
     $('labName').textContent = name;
     $('rbPrompt').textContent = caption;
     $('rbBack').disabled = step === 1;
@@ -403,7 +346,7 @@ export function openRebuild(ui, params) {
     clearTimeout(copyTimer);
     clearInterval(timer);
     cancelAnimationFrame(frame);
-    orbit?.removeEventListener('change', place);
+    orbit.removeEventListener('change', place);
     watcher.disconnect();
   });
   stepTo(model.step);
