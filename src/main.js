@@ -1067,6 +1067,7 @@ export function startStudio() {
     modal(
       'GeoFold field guide',
       '<h3>Teach with the model</h3><p>Select the model name to compare Abakaliki and Afikpo. Play the history or select a stage. In Guided lesson, use the left and right arrows to move between steps. Present enlarges the workspace.</p>' +
+        '<h3>Rebuild an anticline</h3><p>Choose Rebuild an anticline in Explore. Play the build or choose a step. Move A or B along the dotted traverse, change the dip, then compare the section with the outcrops on the terrain.</p>' +
         '<h3>Take a fold apart</h3><p>In Explore, open Dissect fold. Pull the twelve beds apart with Separation and isolate a layer. Switch to Fold structure to compare the limbs and hinge. Save image captures your current view.</p>' +
         '<h3>Read a map in 3D</h3><p>Try Map to 3D with the example valley, a GeoJSON file, a TIFF or an image. For a scan, mark spot heights and match colours to the legend. Only use contour colours when each elevation has a distinct colour. Save the view before closing. Imported maps stay on your device.</p>' +
         '<h3>Lab assistant</h3><p>Choose Assistant and pick a model. Switch models to keep the same prompt and fold. ChatGPT lets you copy a prompt to your own account and paste a suggested edit back for review. A connected model can also answer questions here. Use offline commands for simple edits without an account.</p>' +
@@ -1090,6 +1091,9 @@ export function startStudio() {
     if (!graphics) return toast('Enable WebGL to open this 3D workspace.');
     openStudio(kind, state, initial);
   }
+  $('rebuild').onclick = () => {
+    location.hash = '/rebuild';
+  };
   $('dissect').onclick = () => studio('beds');
   $('to3d').onclick = () => studio('map');
 
@@ -1142,7 +1146,19 @@ export function startStudio() {
     });
 
   return {
-    enter(hash, assistant) {
+    enter(hash, assistant, builder) {
+      document.querySelector('dialog.rebuild[open]')?.close();
+      if (builder) {
+        stop();
+        const route = location.hash;
+        const workspace = openStudio('rebuild', state, builder);
+        workspace.addEventListener('close', () => {
+          if (location.hash === route) {
+            history.replaceState(null, '', location.pathname + location.search + '#/studio');
+            document.title = '3D Studio · GeoFold';
+          }
+        });
+      }
       if (hash || assistant) setMode('explore');
       if (hash) {
         undoPoint = null;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { hydrate } from './icons.js';
+import { openRebuild } from './rebuild.js';
 import { openBeds } from './beds.js';
 import { openMap } from './map-lab.js';
 import './studio.css';
@@ -23,9 +24,11 @@ export function disposeGroup(group) {
 export function openStudio(kind, state, initial = {}) {
   const modal = document.createElement('dialog');
   modal.className = 'studio';
-  const layers = kind === 'beds';
+  const layers = kind === 'beds',
+    rebuild = kind === 'rebuild';
+  if (rebuild) modal.classList.add('rebuild');
   modal.innerHTML = `<div class="labFrame">
-  <div class="labHead"><i data-icon="${layers ? 'Layers' : 'Map'}"></i><h2 id="labTitle">${layers ? 'Formation explorer' : 'Map to 3D'}</h2>
+  <div class="labHead"><i data-icon="${rebuild ? 'Mountain' : layers ? 'Layers' : 'Map'}"></i><h2 id="labTitle">${rebuild ? 'Rebuild an anticline' : layers ? 'Formation explorer' : 'Map to 3D'}</h2>
   <button class="secondary" id="exportFrame" title="Save current view"><i data-icon="Download"></i><span>Save image</span></button>
   <button class="close" id="exitLab" title="Back to GeoFold"><i data-icon="X"></i></button></div>
   <div class="labStage">
@@ -42,12 +45,21 @@ export function openStudio(kind, state, initial = {}) {
   modal.showModal();
   $('exitLab').onclick = () => modal.close();
   const canvas = $('labCanvas');
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-    preserveDrawingBuffer: true,
-  });
+  const options = { antialias: true, alpha: true, preserveDrawingBuffer: true };
+  const context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
+  if (!context) {
+    if (rebuild) {
+      modal.querySelector('.labTools').hidden = true;
+      canvas.setAttribute('aria-label', 'Geological plan view');
+      openRebuild({ $, modal, canvas, controls: modal.querySelector('.labControls') }, initial);
+      modal.addEventListener('close', () => modal.remove());
+    } else {
+      modal.close();
+      modal.remove();
+    }
+    return modal;
+  }
+  const renderer = new THREE.WebGLRenderer({ canvas, context, ...options });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
   const camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 500);
   camera.up.set(0, 0, 1);
@@ -163,10 +175,15 @@ export function openStudio(kind, state, initial = {}) {
     modal,
     controls: modal.querySelector('.labControls'),
     group,
+    camera,
+    canvas,
+    orbit,
     draw,
     fit,
     clear: () => disposeGroup(group),
   };
-  if (layers) openBeds(ui, state, initial);
+  if (rebuild) openRebuild(ui, initial);
+  else if (layers) openBeds(ui, state, initial);
   else openMap(ui);
+  return modal;
 }

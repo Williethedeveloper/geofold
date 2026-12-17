@@ -8,6 +8,10 @@ import { geoModels, gptModel, parseEdit, providerRequest, sharedPrompt } from '.
 import { assistantAction } from '../src/assistant.js';
 import geogpt, { runGeoGPT, parseRequest, readAnswer } from '../api/geogpt.js';
 
+import * as THREE from 'three';
+import { readModel, reconstruction } from '../src/reconstruction.js';
+import { makeScene } from '../src/rebuild-scene.js';
+
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' differs from ' + b);
 test('the restored column is contiguous with the specified thicknesses', () => {
   for (const offset of [-3, 0, 4.7]) {
@@ -481,4 +485,100 @@ test('OpenAI classroom requests use a separate key and never include GeoGPT opti
   reject = true;
   assert.equal((await request('POST', 'class-test', edit)).status, 502);
   assert.equal(provider.mock.callCount(), 3);
+});
+
+test('the first station constrains a plane and the second closes an upright fold', () => {
+  const s = readModel(new URLSearchParams('west=500&dipA=27&zB=-105&dipB=32'));
+  const first = reconstruction({ ...s, step: 1 });
+  near(first.profile(first.a + 1) - first.profile(first.a), Math.tan((27 * Math.PI) / 180));
+  const fold = reconstruction({ ...s, step: 2 });
+  near(fold.profile(fold.a), s.zA / 100);
+  near(fold.profile(fold.b), s.zB / 100);
+  const h = 1e-6;
+  for (const [x, dip] of [
+    [fold.a, s.dipA],
+    [fold.b, -s.dipB],
+  ]) {
+    near((fold.profile(x + h) - fold.profile(x - h)) / (2 * h), Math.tan((dip * Math.PI) / 180));
+  }
+  assert.ok(fold.profile(0) > Math.max(fold.profile(fold.a), fold.profile(fold.b)));
+  near(fold.contact(0, 0) - fold.contact(0, 1), Math.tan((s.plunge * Math.PI) / 180));
+});
+test('sandstone is conformable and the fault displaces both contacts by exactly its throw', () => {
+  const s = readModel();
+  const before = reconstruction({ ...s, step: 2 });
+  const layered = reconstruction({ ...s, step: 3 });
+  const f = reconstruction({ ...s, step: 4 });
+  assert.equal(before.gap, 0);
+  near(layered.gap, s.thickness / 100);
+  for (const y of [-6, 0, 6]) {
+    const x = f.faultX(y);
+    near(f.bounds(y, false)[1], f.bounds(y, true)[0]);
+    near(f.contact(x, y, false) - f.contact(x, y, true), s.drop / 100);
+    for (const dx of [-0.1, 0.1]) {
+      const z = f.contact(x + dx, y);
+      assert.equal(f.unit(x + dx, y, z - 0.05), 0);
+      assert.equal(f.unit(x + dx, y, z + 0.3), 1);
+      assert.equal(f.unit(x + dx, y, z + f.gap + 0.01), 2);
+    }
+  }
+  assert.equal(reconstruction({ ...s, drop: 0 }).fault, false);
+});
+test('moving a station changes the outcrop pattern while preserving terrain elevations', () => {
+  const s = readModel(),
+    f = reconstruction(s);
+  const other = reconstruction({ ...s, west: 750 });
+  const lowered = reconstruction({ ...s, erosion: 75 });
+  const seen = new Set();
+  let changed = 0;
+  for (let x = -10; x <= 10; x += 0.25)
+    for (let y = -6; y <= 6; y += 0.5) {
+      const z = f.terrain(x, y);
+      near(z, f.roof(x, y));
+      near(z, other.roof(x, y));
+      near(z - 0.75, lowered.roof(x, y));
+      seen.add(f.unit(x, y));
+      changed += f.unit(x, y) !== other.unit(x, y);
+    }
+  assert.equal(seen.size, 3);
+  assert.ok(changed > 100);
+});
+test('shared reconstruction settings round-trip and are bounded before rendering', () => {
+  const model = readModel(
+    new URLSearchParams('step=50&dipA=99&west=-6000&offset=NaN&zA=Infinity&drop=0&erosion=19'),
+  );
+  assert.deepEqual(
+    [model.step, model.dipA, model.west, model.offset, model.zA, model.drop, model.erosion],
+    [5, 42, 450, 205, -85, 0, 20],
+  );
+  assert.deepEqual(readModel(new URLSearchParams(model)), model);
+});
+test('all five 3D stages have finite geometry and independently bounded fault blocks', () => {
+  const group = new THREE.Group(),
+    update = makeScene(group);
+  for (let step = 1; step <= 5; step++) {
+    const f = reconstruction({ ...readModel(), step });
+    update(f);
+    const blocks = group.children.filter((c) => c.isGroup && c.visible);
+    assert.equal(blocks.length, f.pieces.length);
+    for (const [idx, g] of blocks.entries()) {
+      assert.equal(g.children.length, 6);
+      for (const panel of g.children) {
+        const { position, normal, distanceAbove } = panel.geometry.attributes;
+        assert.ok(
+          position.array.every(Number.isFinite) &&
+            normal.array.every(Number.isFinite) &&
+            distanceAbove.array.every(Number.isFinite),
+        );
+        for (let i = 0; i < position.count; i += 37) {
+          const x = position.getX(i),
+            y = position.getY(i),
+            z = position.getZ(i);
+          const [left, right] = f.bounds(y, !!idx);
+          assert.ok(x >= left - 1e-5 && x <= right + 1e-5);
+          assert.ok(Math.abs(z - distanceAbove.getX(i) - f.contact(x, y, !!idx)) < 1e-5);
+        }
+      }
+    }
+  }
 });

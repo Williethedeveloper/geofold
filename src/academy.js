@@ -217,7 +217,7 @@ function lab(t) {
   return `${assignment ? panel(`${tag('Assignment')}<h2>${esc(assignment.title)}</h2><p>${esc(assignment.brief)}</p>${assignment.due ? smallTag('CalendarDays', 'Due ' + assignment.due) : ''} `, 'assignment') : ''}
     <div class="labWork"><div>
     ${panel(`<div class="flow apart"><h2>${t.experiment}</h2>${tag('Synthetic data')}</div><div id="plot"></div>
-    <div class="flow">${link('book/' + t.id, 'Open in Python', 'Code2')}${t.id === 'fold' ? link('studio', '3D Studio', 'Box', 'solidBtn') : ''}${btn('csv-' + t.id, 'CSV', 'Download')}</div>
+    <div class="flow">${link('book/' + t.id, 'Open in Python', 'Code2')}${t.id === 'fold' ? link('studio', '3D Studio', 'Box') + link('rebuild', 'Rebuild an anticline', 'Mountain', 'solidBtn') : ''}${btn('csv-' + t.id, 'CSV', 'Download')}</div>
     <details><summary>Survey data ${I('ChevronDown')}</summary><p>${t.note}</p>${dataTable(t)}</details>`)}
     </div><div>
     ${panel(
@@ -490,7 +490,7 @@ function lecturer() {
     <p class="subtle">Anyone with the link can read the instructions. Leave out student details. Private sites still require access.</p>`)}</div>
     <div>${panel(`<h2>Review a submission</h2><p>Ask students to send the JSON file from their portfolio. Open it here to review their observations and recalculate the results.</p>
       <label class="lineBtn filePicker">${I('Upload')}Open report<input type="file" id="reportFile" accept=".json,application/json"></label><p role="alert" id="fileError"></p>`)}
-    ${panel(`<h2>Teach in 3D</h2><p>Open the fold model and choose Present for a full-screen class demonstration.</p>${link('studio', 'Open 3D Studio', 'Presentation')}`)}</div></div>
+    ${panel(`<h2>Teach in 3D</h2><p>Open the fold model and choose Present for a full-screen class demonstration.</p>${link('studio', 'Open 3D Studio', 'Presentation')} ${link('rebuild', 'Rebuild an anticline', 'Mountain')}`)}</div></div>
     ${section('Created assignments')}${
       made.length
         ? made
@@ -591,6 +591,7 @@ function search() {
     `<input type="search" id="findHub" aria-label="Search GeoFold" placeholder="Search courses, labs, notebooks…"><div id="hubMatches"></div>`,
   );
   const results = [
+    ['rebuild', 'Rebuild an anticline', '3D Studio · Structural geology', 'Mountain'],
     ...tracks.flatMap((t) => [
       ['course/' + t.id, t.title, 'Course · ' + t.name, 'BookOpen'],
       ['lab/' + t.id, t.name, 'Laboratory · ' + t.experiment, t.icon],
@@ -644,7 +645,7 @@ function help() {
     'Learning guide',
     `<h3>Work through a course</h3><p>Answer both lesson questions and save a practical report. My Learning tracks all three activities in this browser.</p>
   <h3>Run Python</h3><p>Choose a sample notebook, then Run all to start Python. The first run needs internet access. Edit a cell and press Shift + Enter to run it again. Download the notebook to keep a Jupyter copy.</p>
-  <h3>Explore the Studio</h3><p>Select 3D Studio for maps, cross-sections and layer controls. GeoGPT opens the model picker. Select the GeoFold logo to return here.</p>
+  <h3>Explore the Studio</h3><p>Select 3D Studio for maps, cross-sections and layer controls. Choose Rebuild an anticline to model an outcrop map from two field readings. GeoGPT opens the model picker. Select the GeoFold logo to return here.</p>
   <h3>Send work to a lecturer</h3><p>Set your display name in your profile. Open the assignment link, save a report and send the exported JSON file to your lecturer.</p>${location.protocol.startsWith('http') ? '<a href="./GeoFold.html" download class="lineBtn">Download offline edition</a>' : ''}`,
   );
 }
@@ -790,7 +791,7 @@ function render() {
   [page = '', item = ''] = path.replace(/^\//, '').split('/');
   if (model) page = 'studio';
   window.scrollTo(0, 0);
-  if (['studio', 'assistant'].includes(page)) {
+  if (['studio', 'assistant', 'rebuild'].includes(page)) {
     const assistant = page === 'assistant';
     if (!openedStudio) {
       const from = hub.dataset.previous || '';
@@ -810,7 +811,8 @@ function render() {
       conf.set('plunge', state.drafts[draftKey(track)].values[0]);
       target = conf.toString();
     }
-    studio.enter(target, assistant);
+    if (page === 'rebuild') document.title = 'Rebuild an anticline · GeoFold';
+    studio.enter(target, assistant, page === 'rebuild' ? params : null);
     return;
   }
   if (openedStudio) {

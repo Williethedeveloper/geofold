@@ -33,6 +33,20 @@ Choose **Help & resources → Download offline edition** and save **GeoFold.html
 - **Rock layers** lists the youngest unit first. Hiding a unit masks its colour on the exposed surfaces. Under **Display**, the inset shows map and section together on the 3D model.
 - In the hosted build, **? → Copy model link** saves the model settings and view in the URL. It excludes camera position, pins and notes. Recipients need access to the same deployment.
 
+## Rebuild an anticline
+
+Open **3D Studio → Rebuild an anticline**, the Structural Geology lab, or `#/rebuild`. Choose **Play build** for a five-step demonstration. Select a numbered step to pause and investigate. These steps describe how to construct an interpretation, not the geologic history of the structure.
+
+1. Start with station A on the west limb. Adjust the apparent dip of its contact plane.
+2. Add B on the east limb. The two outward dips and contact elevations constrain a cubic Hermite curve. Outside the stations, the slopes taper. A uniform northward plunge extends the curve into 3D.
+3. Insert sandstone above the limestone, below the shale. The thickness control adjusts the vertical separation of the two contacts.
+4. Offset the beds across a vertical fault. Change the east block downthrow to zero for a comparison without faulting.
+5. Cut the sequence at the land surface. Compare the rock colours on the topographic map with the schematic west–east section. Drag A or B along the dotted line or use the arrow keys on a marker. Try increasing erosion by 50 m and predict which unit gains exposure.
+
+A and B are the plan positions of the observations. The white circles in section mark the contacts at depth. Input elevations refer to the pre-fault datum. **Copy link** preserves all numerical settings and the selected step. Camera position and undo history stay local. Without WebGL, the plan and section remain interactive.
+
+This is a synthetic exercise with a prescribed geometry and synthetic terrain. It does not reconstruct the measured Sant Corneli geology or run GemPy. The exercise is independent of the Abakaliki and Afikpo examples.
+
 ## Dissect a formation
 
 In **Explore**, choose **Dissect fold**. Drag **Separation** and pick a bed on the model or from the list. **Isolate selection** and the arrow buttons let a class follow each of the twelve units from youngest to oldest. Clear **Restore eroded beds** to see what survives inside the block at the selected stage. Absent units are disabled. Restoration displays the full teaching sequence, including parts beyond the block boundaries.

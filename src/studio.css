@@ -619,3 +619,299 @@ body[data-mode='lesson'] #geoGPT {
     padding: 10px;
   }
 }
+
+/* Anticline reconstruction */
+#expandTools #rebuild {
+  grid-column: 1/-1;
+  color: white;
+  background: var(--teal);
+  border: none;
+}
+#expandTools #rebuild:hover {
+  background: var(--over);
+}
+.rebuild .labStage {
+  --section: clamp(108px, 18dvh, 158px);
+  --head: 54px;
+  background-image:
+    radial-gradient(#d0dee4 0.8px, transparent 1px), radial-gradient(ellipse at 45% 32%, #fcfeff, #e4eff2);
+}
+.rebuild #labCanvas {
+  inset: var(--head) 0 var(--section);
+  height: calc(100% - var(--section) - var(--head));
+}
+.rebuild.planOnly #labCanvas {
+  object-fit: contain;
+  cursor: default;
+  max-width: 92%;
+  max-height: 90%;
+  margin: auto;
+}
+.rebuild #labFoot {
+  bottom: 14px;
+  height: calc(var(--section) - 16px);
+  max-height: none;
+  max-width: 830px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 7px;
+  text-align: left;
+  box-shadow: 0 6px 14px #12394707;
+}
+.rebuild #labFoot svg {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+}
+.buildCaption,
+.buildKey,
+.buildKey span,
+.buildBar,
+.buildHeading,
+.buildActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.buildCaption {
+  font-size: 12px;
+  color: #51697b;
+  padding: 0 6px;
+}
+.buildCaption b {
+  color: #183948;
+}
+.buildKey {
+  margin-left: auto;
+}
+.buildKey span {
+  gap: 5px;
+}
+.buildKey i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.buildPin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border: 2.5px solid white;
+  background: #183948;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px #071f3580;
+  color: white;
+  font-size: 14px;
+  font-weight: 800;
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+.buildPin[aria-pressed='true'],
+.buildPin:hover:enabled {
+  color: white;
+  background: #007568;
+  box-shadow:
+    0 0 0 5px #ffffff66,
+    0 3px 7px #07233288;
+}
+.rebuild .labTools {
+  z-index: 2;
+}
+.rebuild .labControls {
+  font-size: 13px;
+}
+.buildActions > button {
+  flex: 1;
+  font-size: 13px;
+}
+#rbBack {
+  flex: 0 0 40px;
+  height: 38px;
+}
+.buildBar,
+.buildHeading {
+  justify-content: space-between;
+}
+#rbPlay,
+#rbUndo {
+  background: #e1f5f1;
+  color: #006e63;
+  font-size: 12px;
+  min-height: 32px;
+  padding-inline: 10px;
+  font-weight: 700;
+  gap: 5px;
+}
+#rbUndo {
+  background: transparent;
+  padding-right: 0;
+}
+#rbPlay svg,
+#rbUndo svg,
+.buildActions svg {
+  width: 16px;
+  height: 16px;
+}
+.buildSteps {
+  display: grid;
+  grid-template-columns: 1.25fr repeat(3, 1fr) 1.1fr;
+  margin: 16px -6px 0;
+  position: relative;
+}
+.buildSteps:before {
+  content: '';
+  height: 2px;
+  top: 14px;
+  left: 11%;
+  right: 10%;
+  background: #d9e7e8;
+  position: absolute;
+}
+.buildSteps button {
+  flex-direction: column;
+  gap: 5px;
+  font-size: 10.5px;
+  position: relative;
+  white-space: nowrap;
+  border-radius: 15px;
+}
+.buildSteps b {
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
+  background: #edf3f6;
+  border: 2px solid white;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
+.buildSteps .done b {
+  background: #dcf2ee;
+  color: #05695e;
+}
+.buildSteps [aria-pressed='true'] {
+  color: var(--teal);
+  font-weight: 750;
+}
+.buildSteps [aria-pressed='true'] b {
+  background: var(--teal);
+  color: white;
+  box-shadow: 0 0 0 2px #80d5c8;
+}
+#rbPrompt,
+.rbInfo p {
+  line-height: 1.5;
+  color: #506475;
+  margin: 14px 0;
+}
+.buildHeading,
+.buildSub,
+.buildActions.bottom {
+  margin: 16px 0 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#rbStations {
+  margin-bottom: 10px;
+}
+.buildSlider {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  font-weight: 550;
+  gap: 5px;
+  margin-top: 11px;
+}
+.buildSlider output {
+  color: var(--teal);
+  background: #e9f6f4;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 12px;
+  font-weight: 700;
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+.buildSlider input[type='range'] {
+  height: 22px;
+}
+.rbInfo summary {
+  font-size: 13px;
+  min-height: 34px;
+}
+#rbURL {
+  width: 100%;
+}
+@media (max-width: 1060px) {
+  .buildCaption > span:nth-child(2) {
+    display: none;
+  }
+}
+@media (max-width: 780px), (max-height: 575px) {
+  .rebuild .labStage {
+    --section: 88px;
+    --head: 43px;
+  }
+  .rebuild #labFoot {
+    bottom: 5px;
+    padding: 6px 8px 3px;
+    height: calc(var(--section) - 7px);
+    width: 96%;
+  }
+  .buildCaption,
+  .buildKey {
+    font-size: 10px;
+    gap: 7px;
+    padding: 0;
+  }
+  .buildKey span {
+    gap: 3px;
+  }
+  .buildKey i {
+    width: 8px;
+    height: 8px;
+  }
+  .buildPin {
+    width: 29px;
+    height: 29px;
+    font-size: 12px;
+  }
+  #rbPrompt {
+    font-size: 12px;
+    margin: 10px 0;
+  }
+  .buildSteps {
+    margin-top: 9px;
+  }
+  .buildHeading,
+  .buildSub {
+    padding-top: 8px;
+    margin-top: 10px;
+  }
+  .rebuild .labControls {
+    padding: 12px 15px 22px;
+  }
+}
+@media (max-height: 650px) {
+  .rebuild .labStage {
+    --section: 69px;
+    --head: 39px;
+  }
+  .rebuild .labName {
+    top: 6px;
+  }
+  .rebuild .labName strong {
+    font-size: 16px;
+  }
+}
+@media (max-width: 350px) {
+  .buildCaption {
+    font-size: 9px;
+  }
+  .buildKey {
+    gap: 5px;
+    font-size: 9px;
+  }
+}
