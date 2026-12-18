@@ -1,3 +1,4 @@
+import { installFeedback } from './feedback.js';
 import { startStudio } from './main.js';
 import { hydrate } from './icons.js';
 import { tracks, byId, calculate, cellsFor, csv, ipynb } from './curriculum.js';
@@ -491,6 +492,7 @@ function lecturer() {
     <div>${panel(`<h2>Review a submission</h2><p>Ask students to send the JSON file from their portfolio. Open it here to review their observations and recalculate the results.</p>
       <label class="lineBtn filePicker">${I('Upload')}Open report<input type="file" id="reportFile" accept=".json,application/json"></label><p role="alert" id="fileError"></p>`)}
     ${panel(`<h2>Teach in 3D</h2><p>Open the fold model and choose Present for a full-screen class demonstration.</p>${link('studio', 'Open 3D Studio', 'Presentation')} ${link('rebuild', 'Rebuild an anticline', 'Mountain')}`)}</div></div>
+    ${document.querySelector('meta[name=geofold-owner]') ? panel('<h2>Platform feedback</h2><p>Review student ratings and export responses privately.</p><a class="lineBtn" href="/feedback">View responses</a>') : ''}
     ${section('Created assignments')}${
       made.length
         ? made
@@ -899,7 +901,7 @@ function render() {
   if (page === 'lecturer') lecturerActions();
 }
 document.addEventListener('keydown', (e) => {
-  if (hub.hidden) return;
+  if (hub.hidden || $('gfWizard')?.open) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     search();
@@ -915,3 +917,4 @@ window.matchMedia('(max-width: 960px)').addEventListener('change', () => {
 });
 window.addEventListener('hashchange', render);
 render();
+installFeedback();

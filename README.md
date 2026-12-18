@@ -12,6 +12,14 @@ The dashboard connects four short geoscience courses to interactive labs, Python
 - This edition uses a single local profile per browser and site. Progress, drafts, reports and notebook source use local storage. Use separate browser profiles on a shared computer. Clearing site storage removes local work. No logins, cloud gradebook, automatic submission or role restrictions are included. The public website and private backup have separate storage.
 - **GeoGPT** opens the model picker in the Studio. The assistant uses the fold controls. It has no access to your notebook code or submissions.
 
+## Rate GeoFold
+
+Choose the floating star on a learning page. You can dismiss the optional invitation or submit a rating from 1 to 5 with an academic level, course, school and email. The form asks for consent before sending. Closing it clears the draft. Only the reminder preference is stored in the browser. The offline file has no survey, and the launcher stays out of the 3D Studio.
+
+The hosted form posts to `/api/feedback`. The server validates and forwards only the survey fields and a random retry identifier to a separate GeoFold service. The database records the submission time and consent version. The feedback is independent of assignments, grades, AI prompts and learning profiles. The public app has no review credentials. Self-hosters should replace the collection destination in `api/feedback.js` with their own endpoint before deployment.
+
+The GeoFold owner can review ratings in the private deployment under **Lecturer Workspace → Platform feedback**. Filters apply to the CSV export. Exported files include contact details and should be kept private.
+
 ## Before the demo
 
 Choose **Help & resources → Download offline edition** and save **GeoFold.html**. The courses, simulations, data, fonts and Studio are bundled. Python runtime downloads, connected models and shareable links need a connection. Open **3D Studio** for the following demonstration. If WebGL is unavailable, the geological map and section still work. Select **Present** for a projector.

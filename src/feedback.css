@@ -1,0 +1,410 @@
+/* Keep the invitation out of the model viewport and out of printed lab reports. */
+#gfFeedback {
+  --edge: clamp(14px, 2vw, 28px);
+  position: fixed;
+  inset: auto var(--edge) max(var(--edge), env(safe-area-inset-bottom)) auto;
+  z-index: 18;
+  color: #16364a;
+  font:
+    14px/1.48 Inter,
+    sans-serif;
+}
+body.inStudio #gfFeedback,
+body:has(#sideHub.showSide, #hubPopup[open]) #gfFeedback,
+body:has(#gfWizard[open]) :is(#gfInvite, #gfLauncher) {
+  display: none;
+}
+body:has(#gfWizard[open]) {
+  overflow: hidden;
+}
+#gfFeedback button {
+  font-weight: 650;
+}
+#gfFeedback button:focus-visible,
+#gfFeedback :is(input, select):focus-visible {
+  outline: 3px solid #61bbb5;
+  outline-offset: 3px;
+}
+#gfLauncher {
+  border: 1px solid #ffffff99;
+  background: #133e50;
+  padding: 0 18px;
+  min-height: 45px;
+  color: white;
+  border-radius: 28px;
+  box-shadow: 0 4px 16px #15384530;
+}
+#gfLauncher:hover:enabled {
+  background: #09575b;
+  transform: translateY(-1px);
+}
+#gfLauncher svg,
+#gfFeedback .gfBadge .lucide-star {
+  fill: #ffc458;
+  color: #ffc458;
+  width: 18px;
+  height: 18px;
+}
+#gfInvite,
+#gfWizard {
+  background: white;
+  border: 1px solid #d5e6e7;
+  box-shadow:
+    0 10px 48px #072f4630,
+    0 3px 8px #072f460a;
+  border-radius: 19px;
+  width: min(388px, calc(100vw - 2 * var(--edge)));
+  color: #193849;
+  text-align: left;
+  font: inherit;
+}
+#gfInvite {
+  padding: 21px;
+  width: min(315px, calc(100vw - 2 * var(--edge)));
+  position: relative;
+}
+#gfInvite b {
+  font:
+    800 17px/1.4 Manrope,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+#gfInvite div {
+  font-size: 13px;
+  color: #526979;
+  margin: 5px 0 14px;
+}
+#gfFeedback .gfClose {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  height: 34px;
+  width: 34px;
+  border-radius: 50%;
+}
+#gfFeedback .gfClose svg {
+  width: 18px;
+  height: 18px;
+}
+#gfFeedback .gfOpen,
+#gfSend,
+#gfDone {
+  background: #08796e;
+  color: white;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+}
+#gfFeedback :is(.gfOpen, #gfDone, #gfSend):hover:enabled {
+  background: #056256;
+  color: white;
+}
+#gfFeedback .gfLater {
+  margin-left: 16px;
+  min-height: 38px;
+  padding: 0 6px;
+}
+#gfWizard {
+  padding: 0;
+  position: fixed;
+  inset: auto var(--edge) max(var(--edge), env(safe-area-inset-bottom)) auto;
+  margin: 0;
+  max-height: calc(100dvh - 2 * var(--edge) - env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#gfWizard::backdrop {
+  background: rgb(10 43 56 / 28%);
+  backdrop-filter: blur(1px);
+}
+#gfWizard .gfBanner {
+  position: relative;
+  overflow: hidden;
+  background: #e9f7f4;
+  padding: 18px 22px 17px;
+}
+#gfWizard .gfBanner:before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: repeating-radial-gradient(
+    ellipse 135px 100px at 108% 125%,
+    transparent 0 9px,
+    #289d8f23 10px,
+    transparent 11px 15px
+  );
+  mask-image: linear-gradient(95deg, transparent 33%, black 85%);
+}
+#gfWizard .gfBanner > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+#gfFeedback .gfBadge {
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #144858;
+  width: 33px;
+  height: 33px;
+  border-radius: 10px;
+}
+#gfStep {
+  font-size: 11px;
+  letter-spacing: 0.075em;
+  color: #06695e;
+  text-transform: uppercase;
+}
+#gfTitle {
+  position: relative;
+  outline: 0;
+  margin: 10px 0 0;
+  font:
+    800 23px/1.25 Manrope,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+#gfProgress {
+  margin-top: 14px;
+  gap: 5px !important;
+}
+#gfProgress i {
+  height: 4px;
+  background: #c4e1dc;
+  flex: 1;
+  border-radius: 5px;
+}
+#gfProgress i:first-child,
+#gfProgress.full i {
+  background: #09877a;
+}
+#gfSurvey,
+#gfThanks {
+  padding: 20px 22px 22px;
+}
+#gfFeedback p {
+  margin: 0;
+  font: inherit;
+  color: #375668;
+}
+#gfFeedback .gfFine {
+  color: #546d7a;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+#gfFeedback fieldset {
+  margin: 18px 0;
+  padding: 12px 8px;
+  background: #f6f8fa;
+  border-radius: 14px;
+  border: 0;
+  min-width: 0;
+}
+#gfFeedback legend,
+#gfStars input {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+#gfStars,
+.gfScale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#gfStars label {
+  cursor: pointer;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 48px;
+  border-radius: 9px;
+}
+#gfStars .lucide {
+  width: clamp(30px, 9vw, 36px);
+  height: 36px;
+  color: #8ca2ac;
+  stroke-width: 1.55;
+}
+#gfStars .lit .lucide {
+  color: #c38007;
+  fill: #ffbf36;
+}
+#gfStars label:has(:focus-visible) {
+  outline: 3px solid #078275;
+}
+.gfScale {
+  font-size: 11.5px;
+  color: #506879;
+  padding: 5px 9px 0;
+}
+.gfScale span {
+  flex: 1;
+}
+.gfScale span:last-child {
+  text-align: right;
+}
+#gfScore {
+  color: #08766e;
+  font-weight: 700;
+}
+#gfDetails > label:not(.gfConsent) {
+  display: block;
+  color: #244556;
+  font-size: 13px;
+  font-weight: 630;
+  margin-bottom: 13px;
+}
+#gfDetails label > input:not([type='checkbox']),
+#gfDetails select {
+  background: white;
+  border: 1px solid #bfd2db;
+  border-radius: 9px;
+  display: block;
+  width: 100%;
+  height: 43px;
+  font:
+    400 14px/1.4 Inter,
+    sans-serif;
+  padding: 9px 12px;
+  margin-top: 5px;
+  color: #193849;
+}
+#gfDetails input::placeholder {
+  color: #697e8a;
+}
+.gfSelect {
+  display: block;
+  position: relative;
+}
+#gfDetails .gfSelect select {
+  appearance: none;
+  padding-right: 35px;
+}
+.gfSelect svg {
+  position: absolute;
+  pointer-events: none;
+  right: 12px;
+  top: 12px;
+  width: 17px;
+  height: 17px;
+}
+.gfConsent {
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  line-height: 1.48;
+  font-size: 12.5px;
+  color: #435f6e;
+  margin-top: 17px;
+}
+#gfDetails .gfConsent input::before {
+  content: none;
+}
+#gfDetails .gfConsent input {
+  appearance: auto;
+  margin: 1px 0;
+  flex-shrink: 0;
+  accent-color: #08796e;
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+}
+#gfWizard .gfActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+#gfBack {
+  border: 1px solid #cddde1;
+  padding: 0 15px;
+  flex: 0 0 34%;
+  border-radius: 10px;
+}
+#gfSend {
+  flex: 1;
+}
+#gfThanks button {
+  width: 100%;
+  margin-top: 18px;
+}
+#gfFeedback #gfError {
+  font-size: 13px;
+  color: #a12c24;
+  margin-top: 12px;
+}
+#gfFeedback [aria-invalid='true'] {
+  border-color: #b9372e !important;
+}
+@media (max-width: 700px) {
+  #gfLauncher {
+    height: 47px;
+    width: 47px;
+    padding: 0;
+  }
+  #gfFeedback #gfLauncher svg {
+    width: 21px;
+    height: 21px;
+  }
+  #gfLauncher span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #gfDetails label > input:not([type='checkbox']),
+  #gfDetails select {
+    font-size: 16px;
+  }
+  #gfWizard {
+    inset: auto 0 0;
+    margin: auto;
+    width: 100%;
+    max-width: 480px;
+    border-radius: 20px 20px 0 0;
+    max-height: 95dvh;
+  }
+  #gfSurvey,
+  #gfThanks {
+    padding: 16px 19px max(20px, env(safe-area-inset-bottom));
+  }
+  #gfWizard .gfBanner {
+    padding: 14px 19px;
+  }
+  #gfTitle {
+    font-size: 21px;
+  }
+  #gfDetails > label:not(.gfConsent) {
+    margin-bottom: 10px;
+  }
+  #canvasHub {
+    padding-bottom: 92px;
+  }
+}
+@media print {
+  #gfFeedback {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #gfWizard[open],
+  #gfInvite:not([hidden]) {
+    animation: gfFloat 0.19s ease-out;
+  }
+  @keyframes gfFloat {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
